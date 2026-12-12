@@ -1,0 +1,1249 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Word Explorers</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#3b6fd4">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root{
+    --bg:#f4f8ff; --card:#ffffff; --ink:#1f2a44; --muted:#5b6785;
+    --brand:#3b6fd4; --brand-d:#2a54a8; --ok:#2e9e5b; --no:#d9534f;
+    --warn:#fff4d6; --help:#eaf3ff; --line:#d7e1f5;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:20px;line-height:1.4}
+  #app{max-width:820px;margin:0 auto;padding:14px}
+  .card{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:20px;margin:12px 0;box-shadow:0 2px 0 var(--line)}
+  h1{font-size:34px;margin:6px 0}
+  h2{font-size:26px;margin:4px 0}
+  .center{text-align:center}
+  .muted{color:var(--muted);font-size:16px}
+  .btn{background:var(--brand);color:#fff;border:0;border-radius:14px;padding:14px 26px;font-size:22px;font-weight:700;cursor:pointer;box-shadow:0 4px 0 var(--brand-d)}
+  .btn:active{transform:translateY(2px);box-shadow:0 2px 0 var(--brand-d)}
+  .btn:disabled{background:#a9b6d3;box-shadow:0 4px 0 #8b98b6;cursor:not-allowed}
+  .btn.ghost{background:#fff;color:var(--brand);border:2px solid var(--brand);box-shadow:none;font-size:18px;padding:10px 18px}
+  input[type=text]{font-size:26px;padding:12px 16px;border-radius:12px;border:2px solid var(--line);width:100%;max-width:360px;text-align:center}
+  input[type=text]:focus{outline:3px solid #b9cdf5}
+  .topbar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+  .pill{background:#fff;border:2px solid var(--line);border-radius:999px;padding:4px 14px;font-weight:700;font-size:18px}
+  .mapwrap{margin:8px 0}
+  .map{display:flex;gap:4px;align-items:center;flex-wrap:nowrap;overflow:hidden}
+  .stone{flex:1;height:14px;border-radius:7px;background:#dfe7f8;position:relative}
+  .stone.done{background:var(--brand)}
+  .stone.here{background:#ffb703}
+  .stone.here::after{content:"🧑‍🔬";position:absolute;top:-30px;left:50%;transform:translateX(-50%);font-size:24px}
+  .shelf{display:flex;flex-wrap:wrap;gap:6px;min-height:40px;align-items:center}
+  .shelf .tool{width:38px;height:38px;background:#fff;border:2px solid var(--line);border-radius:10px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .shelf .tool svg{width:30px;height:30px}
+  .shelf .tool .emoji{font-size:22px}
+  .pic{display:flex;align-items:center;justify-content:center;height:190px}
+  .pic svg{height:170px;width:auto;max-width:100%}
+  .pic .emoji{font-size:120px;line-height:1}
+  .pic.small{height:90px}
+  .pic.small svg{height:80px}
+  .pic.small .emoji{font-size:64px}
+  .q{font-size:26px;font-weight:700;text-align:center;margin:6px 0 12px}
+  .opts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .opt{background:#fff;border:3px solid var(--brand);color:var(--brand-d);border-radius:14px;padding:16px;font-size:24px;font-weight:700;cursor:pointer}
+  .opt:hover{background:#eef3ff}
+  .opt:disabled{opacity:.6;cursor:default}
+  .blanks{text-align:center;font-size:30px;letter-spacing:4px;margin-bottom:10px;color:var(--muted)}
+  .word{font-size:42px;font-weight:800;text-align:center;margin:4px 0}
+  .msg-ok{background:#e6f7ee;border:2px solid var(--ok);border-radius:14px;padding:14px;font-size:24px;font-weight:700;text-align:center}
+  .msg-no{background:var(--warn);border:2px solid #f0c24b;border-radius:14px;padding:14px;font-size:24px;text-align:center}
+  .help{background:var(--help);border:2px solid #b9cdf5;border-radius:14px;padding:14px;margin-top:12px;font-size:22px}
+  .help b{display:block;margin-bottom:4px;color:var(--brand-d)}
+  .toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);background:#ffb703;color:#3a2a00;border-radius:16px;padding:12px 22px;font-weight:800;font-size:22px;box-shadow:0 6px 18px rgba(0,0,0,.2);z-index:10}
+  .badges{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+  .badge{background:#fff;border:2px solid var(--line);border-radius:14px;padding:10px 14px;font-weight:700;text-align:center}
+  .err{color:var(--no);font-weight:700;min-height:28px}
+  .tiny{font-size:14px;color:var(--muted)}
+  a.link{color:var(--brand);cursor:pointer;text-decoration:underline;font-size:15px}
+  input[type=password]{font-size:26px;padding:12px 16px;border-radius:12px;border:2px solid var(--line);width:100%;max-width:260px;text-align:center}
+  .admin{font-size:16px}
+  .admin h2{font-size:24px}
+  .admin h3{margin:4px 0 8px;font-size:20px}
+  .admin input[type=password]{font-size:18px;max-width:230px;padding:8px}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+  .tab{background:#fff;border:2px solid var(--line);border-radius:12px;padding:8px 14px;font-size:16px;font-weight:700;cursor:pointer}
+  .tab.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+  .tblwrap{overflow-x:auto}
+  .tbl{width:100%;border-collapse:collapse;font-size:15px}
+  .tbl th,.tbl td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}
+  .tbl th{background:#eef3ff}
+  .mini{background:#fff;border:2px solid var(--line);border-radius:8px;cursor:pointer;padding:2px 8px;font-size:14px}
+  .admin textarea{width:100%;font-size:16px;padding:8px;border:2px solid var(--line);border-radius:10px;font-family:monospace}
+  .admin select,.admin input[type=number],.admin input.sm{font-size:16px;padding:6px;border:2px solid var(--line);border-radius:8px}
+  .admin .row{display:block;margin:10px 0}
+  .admin .btn{font-size:18px;padding:10px 18px;margin:4px 4px 4px 0}
+  .admin .btn.ghost{font-size:16px;padding:8px 14px}
+  .warn{background:var(--warn);border:2px solid #f0c24b;border-radius:12px;padding:10px;margin:10px 0;font-size:15px}
+  .defbox,.exbox{max-width:600px;margin:12px auto;text-align:left;border-radius:14px;padding:14px 18px;font-size:23px}
+  .defbox{background:var(--help);border:2px solid #b9cdf5}
+  .exbox{background:#fff8e1;border:2px solid #f0c24b}
+  .defbox b,.exbox b{display:block;font-size:14px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+  .defbox strong,.exbox strong{color:var(--brand-d);background:#dbe8ff;border-radius:6px;padding:0 4px}
+  .how{max-width:420px;margin:12px auto 18px;text-align:left;font-size:22px}
+  .how div{margin:6px 0}
+  .story{max-width:640px;margin:10px auto;text-align:left;font-size:23px;line-height:1.75;background:#fffdf5;border:2px solid #f0e3b6;border-radius:14px;padding:16px 20px}
+  .tw{background:#dbe8ff;color:var(--brand-d);font-weight:700;border-radius:6px;padding:0 4px;cursor:pointer}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+"use strict";
+/* ============================================================
+   SCIENCE LAB RESCUE - offline prototype (Session 1: 10 words)
+   Everything is bundled in this file. No internet, no accounts,
+   no analytics. Logs stay on the device and export as CSV.
+   ============================================================ */
+
+/* ---------- 1. RESEARCHER SETTINGS ---------- */
+const CONFIG = {
+  VERSION: "prototype-0.10",
+  SESSION: 1,
+  HINT_LETTER_COUNT: true,   // show "_ _ _ _" for typed answers (same for both conditions)
+  PRODUCTIVE_CUE: true,      // show a short meaning hint on typed items (same for both conditions)
+  SCAFFOLD_MIN_MS: 3000,     // Continue button locked this long after an error (both conditions)
+  REVEAL_AFTER_SECOND_ERROR: false, // false: the correct answer is never shown after errors (learner just moves on)
+                             // true: answer shown after a 2nd error. Only used when RETRY_BEFORE_REVEAL is true
+  RETRY_BEFORE_REVEAL: false, // true: 1st error -> scaffold only + "Try again"; answer shown after a 2nd error
+                             // false: 1st error -> answer + scaffold (matches the proposal text exactly)
+  POINTS_COMPLETE: 2,        // points for finishing any item
+  POINTS_CORRECT: 10,        // extra points for a correct 1st attempt (never tied to scaffolds)
+  POINTS_CORRECT_RETRY: 5    // extra points for a correct 2nd attempt
+};
+
+/* Replace with your stratified-randomization lists (one code per learner).
+   cond: "linguistic" or "metacognitive". Use anonymous codes only. */
+const ASSIGNMENTS = {
+  "DEMO-L": {cond:"linguistic",     section:"DEMO"},
+  "DEMO-M": {cond:"metacognitive",  section:"DEMO"},
+  "A01": {cond:"linguistic",     section:"A"}, "A02": {cond:"metacognitive", section:"A"},
+  "A03": {cond:"metacognitive",  section:"A"}, "A04": {cond:"linguistic",    section:"A"},
+  "B01": {cond:"metacognitive",  section:"B"}, "B02": {cond:"linguistic",    section:"B"},
+  "B03": {cond:"linguistic",     section:"B"}, "B04": {cond:"metacognitive", section:"B"}
+};
+
+/* ---------- 2. CONTENT ---------- */
+/* Placeholder picture: a simple SVG drawing. Replace with one consistent, licensed
+   illustration style before piloting (the same pictures will be used in the tests). */
+const SVG = {
+  habitat: `<svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A pond with a duck, a frog, a fish, reeds and a tree"><rect width="320" height="200" rx="14" fill="#cfeaff"/><circle cx="276" cy="36" r="20" fill="#ffd54a"/><path d="M0 118Q60 78 130 110T320 104V200H0Z" fill="#8fd18a"/><rect x="38" y="84" width="12" height="52" rx="3" fill="#8a5a2b"/><circle cx="44" cy="72" r="27" fill="#3f9d4a"/><circle cx="27" cy="88" r="16" fill="#52b85c"/><circle cx="62" cy="88" r="16" fill="#52b85c"/><ellipse cx="196" cy="152" rx="108" ry="38" fill="#4aa8e0" stroke="#2f86bf" stroke-width="3"/><g fill="none" stroke="#cdeafb" stroke-width="2.5" stroke-linecap="round"><path d="M128 164q9-6 18 0t18 0"/><path d="M210 170q9-6 18 0t18 0"/></g><g stroke="#4a8f3a" stroke-width="3" stroke-linecap="round"><path d="M100 148V110"/><path d="M109 150V102"/><path d="M118 148V114"/></g><g fill="#8a5a2b"><ellipse cx="109" cy="99" rx="3.6" ry="9"/><ellipse cx="100" cy="107" rx="3.2" ry="7.5"/></g><ellipse cx="236" cy="152" rx="22" ry="8" fill="#2f9e5a"/><ellipse cx="236" cy="143" rx="11" ry="8" fill="#76d14f"/><circle cx="230" cy="135" r="4.2" fill="#76d14f"/><circle cx="242" cy="135" r="4.2" fill="#76d14f"/><circle cx="230" cy="134.5" r="1.8" fill="#222"/><circle cx="242" cy="134.5" r="1.8" fill="#222"/><ellipse cx="164" cy="148" rx="20" ry="11" fill="#ffd54a"/><path d="M148 146q10 9 22 0z" fill="#f2b705"/><circle cx="180" cy="134" r="9" fill="#ffd54a"/><path d="M188 135l10 3-10 3z" fill="#ff9f1c"/><circle cx="182" cy="132" r="1.8" fill="#222"/><g transform="translate(266 118) rotate(-28)"><ellipse rx="15" ry="7.5" fill="#ff7a59"/><path d="M-14 0l-10-8v16z" fill="#ff7a59"/><circle cx="8" cy="-2" r="1.7" fill="#222"/></g><g><circle cx="20" cy="150" r="5" fill="#ff6b9d"/><circle cx="34" cy="158" r="5" fill="#ffb703"/><circle cx="12" cy="168" r="5" fill="#ff6b9d"/></g></svg>`,
+  bargain: `<svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A market stall with a shirt, an old price crossed out and a lower new price"><rect width="320" height="200" rx="14" fill="#fff4dc"/><polygon points="30,20 290,20 306,62 14,62" fill="#e2574c"/><g fill="#fff"><polygon points="30,20 62,20 54,62 14,62"/><polygon points="94,20 126,20 126,62 86,62"/><polygon points="158,20 190,20 198,62 158,62"/><polygon points="222,20 254,20 270,62 230,62"/></g><rect x="26" y="62" width="8" height="120" fill="#8a5a2b"/><rect x="286" y="62" width="8" height="120" fill="#8a5a2b"/><rect x="20" y="150" width="280" height="36" rx="6" fill="#c98a4b"/><path d="M96 84L120 76Q134 90 148 76L172 84L162 106L152 100V138H116V100L106 106Z" fill="#4a90d9" stroke="#2d6bb0" stroke-width="2.5" stroke-linejoin="round"/><rect x="196" y="78" width="88" height="62" rx="8" fill="#fff" stroke="#e2574c" stroke-width="3.5"/><circle cx="204" cy="86" r="4" fill="#e2574c"/><g font-family="Arial, sans-serif" font-weight="700" text-anchor="middle"><text x="240" y="102" font-size="16" fill="#8a8a99">Rs 500</text><line x1="214" y1="97" x2="266" y2="97" stroke="#d9382c" stroke-width="3"/><text x="240" y="128" font-size="26" fill="#2e9e5b">Rs 200</text></g><g fill="#ffd54a" stroke="#e2a600" stroke-width="2"><polygon points="276,88 280,97 290,98 283,105 285,115 276,110 267,115 269,105 262,98 272,97" transform="translate(14 -26) scale(.8)"/></g></svg>`,
+  destination: `<svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A bus on a winding road going towards a flag by a lake"><rect width="320" height="200" rx="14" fill="#cfeaff"/><circle cx="46" cy="36" r="18" fill="#ffd54a"/><path d="M0 122L70 56L136 122Z" fill="#9db4cf"/><path d="M70 56L56 76L70 72L82 78Z" fill="#fff"/><path d="M0 118Q120 96 320 124V200H0Z" fill="#8fd18a"/><ellipse cx="258" cy="136" rx="46" ry="16" fill="#6bc1ee"/><path d="M-6 188Q90 140 150 164T262 120" fill="none" stroke="#7a7a86" stroke-width="22" stroke-linecap="round"/><path d="M-6 188Q90 140 150 164T262 120" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="10 9" stroke-linecap="round"/><g transform="translate(58 140)"><rect x="-26" y="-22" width="52" height="26" rx="7" fill="#f4a21c"/><rect x="-21" y="-17" width="10" height="9" rx="2" fill="#dff1ff"/><rect x="-7" y="-17" width="10" height="9" rx="2" fill="#dff1ff"/><rect x="7" y="-17" width="10" height="9" rx="2" fill="#dff1ff"/><circle cx="-14" cy="5" r="6" fill="#333"/><circle cx="14" cy="5" r="6" fill="#333"/></g><rect x="259" y="60" width="5" height="68" fill="#6b4423"/><polygon points="264,60 304,72 264,86" fill="#e2574c"/><circle cx="261" cy="58" r="5" fill="#ffd54a"/></svg>`,
+  invent: `<svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A child with a light bulb idea building a small robot"><rect width="320" height="200" rx="14" fill="#eef0ff"/><rect y="168" width="320" height="32" fill="#d9d4f0"/><rect x="170" y="140" width="130" height="30" rx="4" fill="#b99a6b"/><g transform="translate(236 56)"><circle r="40" fill="#fff3a8" opacity=".6"/><circle r="26" fill="#ffe14d" stroke="#e2a600" stroke-width="3"/><rect x="-11" y="24" width="22" height="14" rx="3" fill="#9aa0ad"/><path d="M-8 6L0 -4L8 6" fill="none" stroke="#e2a600" stroke-width="3" stroke-linejoin="round"/></g><g stroke="#e2a600" stroke-width="4" stroke-linecap="round"><path d="M236 4v-8M274 18l6-6M198 18l-6-6M286 56h8M178 56h-8"/></g><g transform="translate(236 124)"><rect x="-16" y="-22" width="32" height="26" rx="5" fill="#8fa3b8" stroke="#5d6f84" stroke-width="2.5"/><circle cx="-6" cy="-10" r="4" fill="#ffd54a"/><circle cx="6" cy="-10" r="4" fill="#ffd54a"/><rect x="-5" y="-2" width="10" height="3" fill="#5d6f84"/><line x1="0" y1="-22" x2="0" y2="-32" stroke="#5d6f84" stroke-width="3"/><circle cx="0" cy="-34" r="3.5" fill="#e2574c"/><rect x="-14" y="4" width="28" height="10" fill="#8fa3b8" stroke="#5d6f84" stroke-width="2"/></g><g fill="#9aa0ad" stroke="#6d7380" stroke-width="2"><circle cx="276" cy="154" r="9"/><circle cx="276" cy="154" r="3.5" fill="#eef0ff"/></g><rect x="86.8" y="150.7" width="6.9" height="25.3" rx="2.3" fill="#3b3b5c"/><rect x="98.3" y="150.7" width="6.9" height="25.3" rx="2.3" fill="#3b3b5c"/><line x1="85.7" y1="123.1" x2="68.4" y2="130.0" stroke="#f1c27d" stroke-width="5.2" stroke-linecap="round"/><line x1="106.3" y1="123.1" x2="115.5" y2="104.7" stroke="#f1c27d" stroke-width="5.2" stroke-linecap="round"/><rect x="84.5" y="116.2" width="23.0" height="36.8" rx="8.0" fill="#2e8bc0"/><circle cx="96.0" cy="101.8" r="13.2" fill="#3b2a1a"/><circle cx="96.0" cy="104.7" r="11.5" fill="#f1c27d"/><circle cx="91.9" cy="104.1" r="1.5" fill="#222"/><circle cx="100.1" cy="104.1" r="1.5" fill="#222"/><path d="M92.0 109.3Q96.0 113.3 100.0 109.3" fill="none" stroke="#a0522d" stroke-width="1.4" stroke-linecap="round"/></svg>`,
+  adventure: `<svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Two children with backpacks hiking up a hill past a tent and a campfire"><rect width="320" height="200" rx="14" fill="#d6ecff"/><circle cx="268" cy="38" r="20" fill="#ffd54a"/><path d="M110 150L206 40L300 150Z" fill="#7fae7a"/><path d="M206 40L184 66L206 60L224 68Z" fill="#fff"/><path d="M0 150Q120 128 320 148V200H0Z" fill="#8fd18a"/><path d="M16 186Q120 160 218 106" fill="none" stroke="#d2a86a" stroke-width="12" stroke-linecap="round" stroke-dasharray="2 14"/><polygon points="238,176 268,128 298,176" fill="#e2574c"/><polygon points="268,128 258,176 278,176" fill="#b73b32"/><line x1="268" y1="128" x2="268" y2="118" stroke="#6b4423" stroke-width="3"/><g transform="translate(218 172)"><path d="M-8 0L0 -12L8 0Z" fill="#ff8a1c"/><path d="M-4 0L0 -7L4 0Z" fill="#ffd54a"/><path d="M-10 3L10 -1M10 3L-10 -1" stroke="#6b4423" stroke-width="3" stroke-linecap="round"/></g><rect x="58.4" y="157.1" width="5.7" height="20.9" rx="1.9" fill="#3b3b5c"/><rect x="67.9" y="157.1" width="5.7" height="20.9" rx="1.9" fill="#3b3b5c"/><line x1="57.5" y1="134.3" x2="51.8" y2="155.2" stroke="#f1c27d" stroke-width="4.3" stroke-linecap="round"/><line x1="74.5" y1="134.3" x2="82.2" y2="119.1" stroke="#f1c27d" stroke-width="4.3" stroke-linecap="round"/><rect x="56.5" y="128.6" width="19.0" height="30.4" rx="6.6" fill="#2e9e5b"/><circle cx="66.0" cy="116.7" r="10.9" fill="#3b2a1a"/><circle cx="66.0" cy="119.1" r="9.5" fill="#f1c27d"/><circle cx="62.6" cy="118.6" r="1.2" fill="#222"/><circle cx="69.4" cy="118.6" r="1.2" fill="#222"/><path d="M62.7 122.9Q66.0 126.2 69.3 122.9" fill="none" stroke="#a0522d" stroke-width="1.1" stroke-linecap="round"/><rect x="46" y="130" width="16" height="26" rx="5" fill="#e08a00" stroke="#a96300" stroke-width="2"/><rect x="117.6" y="146.4" width="4.8" height="17.6" rx="1.6" fill="#3b3b5c"/><rect x="125.6" y="146.4" width="4.8" height="17.6" rx="1.6" fill="#3b3b5c"/><line x1="116.8" y1="127.2" x2="110.4" y2="114.4" stroke="#f1c27d" stroke-width="3.6" stroke-linecap="round"/><line x1="131.2" y1="127.2" x2="136.0" y2="144.8" stroke="#f1c27d" stroke-width="3.6" stroke-linecap="round"/><rect x="116.0" y="122.4" width="16.0" height="25.6" rx="5.6" fill="#e0567a"/><circle cx="124.0" cy="112.4" r="9.2" fill="#2a2018"/><circle cx="124.0" cy="114.4" r="8.0" fill="#f1c27d"/><circle cx="121.1" cy="114.0" r="1.0" fill="#222"/><circle cx="126.9" cy="114.0" r="1.0" fill="#222"/><path d="M121.2 117.6Q124.0 120.4 126.8 117.6" fill="none" stroke="#a0522d" stroke-width="1.0" stroke-linecap="round"/><rect x="108" y="122" width="14" height="22" rx="5" fill="#4a90d9" stroke="#2d6bb0" stroke-width="2"/></svg>`,
+  equipment: `<svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A football, a cricket bat, running shoes, a water bottle and a sports bag"><rect width="320" height="200" rx="14" fill="#e8f6ea"/><rect y="158" width="320" height="42" fill="#bfe3b8"/><rect x="172" y="92" width="112" height="66" rx="14" fill="#2e8bc0" stroke="#1f6a96" stroke-width="3"/><path d="M196 92Q228 58 260 92" fill="none" stroke="#1f6a96" stroke-width="8" stroke-linecap="round"/><rect x="198" y="112" width="60" height="9" rx="4" fill="#fff" opacity=".7"/><g transform="translate(70 104)"><circle r="34" fill="#fff" stroke="#333" stroke-width="3"/><polygon points="0,-14 13,-4 8,12 -8,12 -13,-4" fill="#333"/><path d="M0 -14V-33M13 -4L31 -10M8 12L20 27M-8 12L-20 27M-13 -4L-31 -10" stroke="#333" stroke-width="3" stroke-linecap="round"/></g><g transform="rotate(-24 150 120)"><rect x="140" y="30" width="16" height="64" rx="7" fill="#e6c07a" stroke="#b58b43" stroke-width="2.5"/><rect x="144" y="92" width="8" height="40" rx="3" fill="#6b4423"/></g><g transform="translate(40 168)"><path d="M0 0Q0 -22 22 -22H44Q58 -22 62 -8L66 0Z" fill="#e2574c" stroke="#b73b32" stroke-width="2.5"/><rect x="0" y="0" width="66" height="8" rx="3" fill="#fff"/></g><g transform="translate(250 176)"><rect x="-8" y="-30" width="16" height="30" rx="5" fill="#6bc1ee" stroke="#3f9bcf" stroke-width="2"/><rect x="-5" y="-36" width="10" height="7" rx="2" fill="#333"/></g></svg>`,
+  generation: `<svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A family tree with grandparents, parents and a child in three rows"><rect width="320" height="200" rx="14" fill="#ffffff"/><clipPath id="gclip"><rect width="320" height="200" rx="14"/></clipPath><g clip-path="url(#gclip)"><rect x="0" y="2" width="320" height="58" fill="#e8f3ff"/><rect x="0" y="64" width="320" height="58" fill="#fff3e0"/><rect x="0" y="126" width="320" height="58" fill="#eaf7ea"/></g><g stroke="#8a8a99" stroke-width="2.5" stroke-linecap="round"><path d="M178 36h24M178 98h24M190 58v22M190 120v22"/></g><g font-family="Arial, sans-serif" font-weight="700" font-size="17" text-anchor="middle" fill="#fff"><circle cx="34" cy="34" r="14" fill="#3b6fd4"/><text x="34" y="40">1</text><circle cx="34" cy="96" r="14" fill="#e08a00"/><text x="34" y="102">2</text><circle cx="34" cy="158" r="14" fill="#2e9e5b"/><text x="34" y="164">3</text></g><rect x="154.9" y="43.9" width="3.8" height="14.1" rx="1.3" fill="#3b3b5c"/><rect x="161.3" y="43.9" width="3.8" height="14.1" rx="1.3" fill="#3b3b5c"/><line x1="154.2" y1="28.6" x2="150.4" y2="42.6" stroke="#f1c27d" stroke-width="2.9" stroke-linecap="round"/><line x1="165.8" y1="28.6" x2="169.6" y2="42.6" stroke="#f1c27d" stroke-width="2.9" stroke-linecap="round"/><rect x="153.6" y="24.7" width="12.8" height="20.5" rx="4.5" fill="#8e6bbf"/><circle cx="160.0" cy="10.0" r="3.2" fill="#eeeeee"/><circle cx="160.0" cy="16.7" r="7.4" fill="#eeeeee"/><circle cx="160.0" cy="18.3" r="6.4" fill="#f1c27d"/><circle cx="157.7" cy="18.0" r="0.8" fill="#222"/><circle cx="162.3" cy="18.0" r="0.8" fill="#222"/><path d="M157.8 20.9Q160.0 23.1 162.2 20.9" fill="none" stroke="#a0522d" stroke-width="0.8" stroke-linecap="round"/><circle cx="157.6" cy="18.0" r="2.3" fill="none" stroke="#555" stroke-width="0.6"/><circle cx="162.4" cy="18.0" r="2.3" fill="none" stroke="#555" stroke-width="0.6"/><line x1="159.8" y1="18.0" x2="160.2" y2="18.0" stroke="#555" stroke-width="0.6"/><rect x="214.9" y="43.9" width="3.8" height="14.1" rx="1.3" fill="#3b3b5c"/><rect x="221.3" y="43.9" width="3.8" height="14.1" rx="1.3" fill="#3b3b5c"/><line x1="214.2" y1="28.6" x2="210.4" y2="42.6" stroke="#f1c27d" stroke-width="2.9" stroke-linecap="round"/><line x1="225.8" y1="28.6" x2="235.4" y2="32.4" stroke="#f1c27d" stroke-width="2.9" stroke-linecap="round"/><rect x="213.6" y="24.7" width="12.8" height="20.5" rx="4.5" fill="#6b7fa8"/><circle cx="220.0" cy="16.7" r="7.4" fill="#e8e8e8"/><circle cx="220.0" cy="18.3" r="6.4" fill="#f1c27d"/><circle cx="217.7" cy="18.0" r="0.8" fill="#222"/><circle cx="222.3" cy="18.0" r="0.8" fill="#222"/><path d="M217.8 20.9Q220.0 23.1 222.2 20.9" fill="none" stroke="#a0522d" stroke-width="0.8" stroke-linecap="round"/><circle cx="217.6" cy="18.0" r="2.3" fill="none" stroke="#555" stroke-width="0.6"/><circle cx="222.4" cy="18.0" r="2.3" fill="none" stroke="#555" stroke-width="0.6"/><line x1="219.8" y1="18.0" x2="220.2" y2="18.0" stroke="#555" stroke-width="0.6"/><path d="M235.4 32.4V58.0" stroke="#8a5a2b" stroke-width="1.9" stroke-linecap="round" fill="none"/><path d="M232.2 31.8Q232.2 27.3 235.4 28.6" stroke="#8a5a2b" stroke-width="1.9" fill="none" stroke-linecap="round"/><rect x="154.9" y="105.9" width="3.8" height="14.1" rx="1.3" fill="#3b3b5c"/><rect x="161.3" y="105.9" width="3.8" height="14.1" rx="1.3" fill="#3b3b5c"/><line x1="154.2" y1="90.6" x2="150.4" y2="104.6" stroke="#f1c27d" stroke-width="2.9" stroke-linecap="round"/><line x1="165.8" y1="90.6" x2="169.6" y2="104.6" stroke="#f1c27d" stroke-width="2.9" stroke-linecap="round"/><rect x="153.6" y="86.7" width="12.8" height="20.5" rx="4.5" fill="#e0567a"/><circle cx="160.0" cy="78.7" r="7.4" fill="#3b2a1a"/><circle cx="160.0" cy="80.3" r="6.4" fill="#f1c27d"/><circle cx="157.7" cy="80.0" r="0.8" fill="#222"/><circle cx="162.3" cy="80.0" r="0.8" fill="#222"/><path d="M157.8 82.9Q160.0 85.1 162.2 82.9" fill="none" stroke="#a0522d" stroke-width="0.8" stroke-linecap="round"/><rect x="214.9" y="105.9" width="3.8" height="14.1" rx="1.3" fill="#3b3b5c"/><rect x="221.3" y="105.9" width="3.8" height="14.1" rx="1.3" fill="#3b3b5c"/><line x1="214.2" y1="90.6" x2="210.4" y2="104.6" stroke="#f1c27d" stroke-width="2.9" stroke-linecap="round"/><line x1="225.8" y1="90.6" x2="229.6" y2="104.6" stroke="#f1c27d" stroke-width="2.9" stroke-linecap="round"/><rect x="213.6" y="86.7" width="12.8" height="20.5" rx="4.5" fill="#2e8bc0"/><circle cx="220.0" cy="78.7" r="7.4" fill="#2a2018"/><circle cx="220.0" cy="80.3" r="6.4" fill="#f1c27d"/><circle cx="217.7" cy="80.0" r="0.8" fill="#222"/><circle cx="222.3" cy="80.0" r="0.8" fill="#222"/><path d="M217.8 82.9Q220.0 85.1 222.2 82.9" fill="none" stroke="#a0522d" stroke-width="0.8" stroke-linecap="round"/><rect x="186.0" y="171.0" width="3.0" height="11.0" rx="1.0" fill="#3b3b5c"/><rect x="191.0" y="171.0" width="3.0" height="11.0" rx="1.0" fill="#3b3b5c"/><line x1="185.5" y1="159.0" x2="182.5" y2="170.0" stroke="#f1c27d" stroke-width="2.2" stroke-linecap="round"/><line x1="194.5" y1="159.0" x2="197.5" y2="170.0" stroke="#f1c27d" stroke-width="2.2" stroke-linecap="round"/><rect x="185.0" y="156.0" width="10.0" height="16.0" rx="3.5" fill="#ffb703"/><circle cx="190.0" cy="149.8" r="5.8" fill="#3b2a1a"/><circle cx="190.0" cy="151.0" r="5.0" fill="#f1c27d"/><circle cx="188.2" cy="150.8" r="0.7" fill="#222"/><circle cx="191.8" cy="150.8" r="0.7" fill="#222"/><path d="M188.2 153.0Q190.0 154.8 191.8 153.0" fill="none" stroke="#a0522d" stroke-width="0.6" stroke-linecap="round"/></svg>`,
+  perform: `<svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A child dancing on a stage with curtains and a clapping audience"><rect width="320" height="200" rx="14" fill="#fbe7f1"/><rect y="0" width="320" height="200" rx="14" fill="#f3d3e6"/><path d="M0 0H70Q40 70 54 168H0Z" fill="#c2334a"/><path d="M320 0H250Q280 70 266 168H320Z" fill="#c2334a"/><rect x="0" y="0" width="320" height="16" fill="#9f2036"/><polygon points="160,16 118,150 202,150" fill="#fff8c4" opacity=".7"/><rect y="150" width="320" height="22" fill="#a9703a"/><rect y="172" width="320" height="28" fill="#6b4423"/><rect x="151.2" y="127.8" width="6.6" height="24.2" rx="2.2" fill="#e0567a"/><rect x="162.2" y="127.8" width="6.6" height="24.2" rx="2.2" fill="#e0567a"/><line x1="150.1" y1="101.4" x2="141.3" y2="83.8" stroke="#f1c27d" stroke-width="5.0" stroke-linecap="round"/><line x1="169.9" y1="101.4" x2="178.7" y2="83.8" stroke="#f1c27d" stroke-width="5.0" stroke-linecap="round"/><rect x="149.0" y="94.8" width="22.0" height="35.2" rx="7.7" fill="#8e6bbf"/><circle cx="160.0" cy="81.0" r="12.7" fill="#3b2a1a"/><circle cx="160.0" cy="83.8" r="11.0" fill="#f1c27d"/><circle cx="156.0" cy="83.2" r="1.4" fill="#222"/><circle cx="164.0" cy="83.2" r="1.4" fill="#222"/><path d="M156.2 88.2Q160.0 92.0 163.8 88.2" fill="none" stroke="#a0522d" stroke-width="1.3" stroke-linecap="round"/><g fill="#3b3b5c"><circle cx="40" cy="190" r="11"/><circle cx="92" cy="194" r="11"/><circle cx="148" cy="192" r="11"/><circle cx="206" cy="194" r="11"/><circle cx="262" cy="190" r="11"/></g><g fill="#ffd54a"><polygon points="100,34 103,42 112,42 105,47 108,56 100,51 92,56 95,47 88,42 97,42" transform="translate(110 4)"/><polygon points="100,34 103,42 112,42 105,47 108,56 100,51 92,56 95,47 88,42 97,42" transform="translate(-20 30) scale(.7)"/></g></svg>`,
+  migrate: `<svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A group of birds flying from a snowy mountain to a warm sunny place"><rect width="320" height="200" rx="14" fill="#cfeaff"/><circle cx="280" cy="40" r="20" fill="#ffd54a"/><path d="M0 160L56 66L112 160Z" fill="#cdd9e6"/><path d="M56 66L40 94L56 88L70 96Z" fill="#fff"/><path d="M30 160L84 96L138 160Z" fill="#dfe8f2"/><path d="M170 200Q240 128 320 150V200Z" fill="#8fd18a"/><circle cx="262" cy="176" r="5" fill="#ff6b9d"/><circle cx="282" cy="168" r="5" fill="#ffb703"/><path transform="translate(206 84)" d="M-11 0Q-5.5-9 0 0Q5.5-9 11 0" fill="none" stroke="#2d2d3a" stroke-width="3.2" stroke-linecap="round"/><path transform="translate(186 98)" d="M-11 0Q-5.5-9 0 0Q5.5-9 11 0" fill="none" stroke="#2d2d3a" stroke-width="3.2" stroke-linecap="round"/><path transform="translate(186 70)" d="M-11 0Q-5.5-9 0 0Q5.5-9 11 0" fill="none" stroke="#2d2d3a" stroke-width="3.2" stroke-linecap="round"/><path transform="translate(166 112)" d="M-11 0Q-5.5-9 0 0Q5.5-9 11 0" fill="none" stroke="#2d2d3a" stroke-width="3.2" stroke-linecap="round"/><path transform="translate(166 56)" d="M-11 0Q-5.5-9 0 0Q5.5-9 11 0" fill="none" stroke="#2d2d3a" stroke-width="3.2" stroke-linecap="round"/><path d="M70 52Q170 14 262 66" fill="none" stroke="#e2574c" stroke-width="3.5" stroke-dasharray="8 7" stroke-linecap="round"/><polygon points="268,70 251,70 257,58" fill="#e2574c"/></svg>`,
+  afford: `<svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A child with a bag of coins looking at a bicycle with a price tag and a green tick"><rect width="320" height="200" rx="14" fill="#fff4dc"/><rect y="168" width="320" height="32" fill="#f0d9a8"/><g stroke="#2d6bb0" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="196" cy="140" r="22"/><circle cx="278" cy="140" r="22"/><path d="M196 140L226 104H262L278 140M226 104L240 140H196M240 140L254 104M222 98H238M258 98V90H270"/></g><rect x="226" y="40" width="68" height="34" rx="7" fill="#fff" stroke="#2d6bb0" stroke-width="3"/><text x="260" y="64" text-anchor="middle" font-family="Arial, sans-serif" font-weight="700" font-size="20" fill="#2d6bb0">Rs 800</text><g transform="translate(150 54)"><circle r="17" fill="#2e9e5b"/><path d="M-8 1l6 7 11-14" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></g><rect x="53.2" y="151.8" width="6.6" height="24.2" rx="2.2" fill="#3b3b5c"/><rect x="64.2" y="151.8" width="6.6" height="24.2" rx="2.2" fill="#3b3b5c"/><line x1="52.1" y1="125.4" x2="45.5" y2="149.6" stroke="#f1c27d" stroke-width="5.0" stroke-linecap="round"/><line x1="71.9" y1="125.4" x2="88.4" y2="132.0" stroke="#f1c27d" stroke-width="5.0" stroke-linecap="round"/><rect x="51.0" y="118.8" width="22.0" height="35.2" rx="7.7" fill="#e0567a"/><circle cx="62.0" cy="105.0" r="12.7" fill="#2a2018"/><circle cx="62.0" cy="107.8" r="11.0" fill="#f1c27d"/><circle cx="58.0" cy="107.2" r="1.4" fill="#222"/><circle cx="66.0" cy="107.2" r="1.4" fill="#222"/><path d="M58.1 112.2Q62.0 116.0 65.8 112.2" fill="none" stroke="#a0522d" stroke-width="1.3" stroke-linecap="round"/><g transform="translate(112 150)"><path d="M-18 6Q-22 -18 0 -20Q22 -18 18 6Z" fill="#c98a4b" stroke="#8a5a2b" stroke-width="2.5"/><circle cx="-10" cy="-26" r="7" fill="#ffd54a" stroke="#e2a600" stroke-width="2"/><circle cx="4" cy="-32" r="7" fill="#ffd54a" stroke="#e2a600" stroke-width="2"/><circle cx="12" cy="-24" r="7" fill="#ffd54a" stroke="#e2a600" stroke-width="2"/></g></svg>`,
+  landmark: `<svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A tall famous clock tower in a square with tourists taking photos"><rect width="320" height="200" rx="14" fill="#d6ecff"/><rect y="160" width="320" height="40" fill="#cfd8e3"/><circle cx="48" cy="34" r="18" fill="#ffd54a"/><rect x="128" y="50" width="64" height="112" fill="#d9a56b" stroke="#a9733d" stroke-width="3"/><polygon points="122,50 160,10 198,50" fill="#b4533c"/><rect x="156" y="0" width="8" height="14" fill="#6b4423"/><circle cx="160" cy="84" r="20" fill="#fff" stroke="#6b4423" stroke-width="3"/><path d="M160 84V70M160 84L170 90" stroke="#333" stroke-width="3" stroke-linecap="round"/><rect x="146" y="118" width="28" height="44" rx="14" fill="#7a4a21"/><g fill="#6b4423"><rect x="134" y="104" width="8" height="10"/><rect x="178" y="104" width="8" height="10"/></g><rect x="63.6" y="162.4" width="4.8" height="17.6" rx="1.6" fill="#3b3b5c"/><rect x="71.6" y="162.4" width="4.8" height="17.6" rx="1.6" fill="#3b3b5c"/><line x1="62.8" y1="143.2" x2="58.0" y2="160.8" stroke="#f1c27d" stroke-width="3.6" stroke-linecap="round"/><line x1="77.2" y1="143.2" x2="83.6" y2="130.4" stroke="#f1c27d" stroke-width="3.6" stroke-linecap="round"/><rect x="62.0" y="138.4" width="16.0" height="25.6" rx="5.6" fill="#2e8bc0"/><circle cx="70.0" cy="128.4" r="9.2" fill="#3b2a1a"/><circle cx="70.0" cy="130.4" r="8.0" fill="#f1c27d"/><circle cx="67.1" cy="130.0" r="1.0" fill="#222"/><circle cx="72.9" cy="130.0" r="1.0" fill="#222"/><path d="M67.2 133.6Q70.0 136.4 72.8 133.6" fill="none" stroke="#a0522d" stroke-width="1.0" stroke-linecap="round"/><rect x="82" y="102" width="12" height="9" rx="2" fill="#333"/><rect x="243.6" y="162.4" width="4.8" height="17.6" rx="1.6" fill="#3b3b5c"/><rect x="251.6" y="162.4" width="4.8" height="17.6" rx="1.6" fill="#3b3b5c"/><line x1="242.8" y1="143.2" x2="236.4" y2="130.4" stroke="#f1c27d" stroke-width="3.6" stroke-linecap="round"/><line x1="257.2" y1="143.2" x2="262.0" y2="160.8" stroke="#f1c27d" stroke-width="3.6" stroke-linecap="round"/><rect x="242.0" y="138.4" width="16.0" height="25.6" rx="5.6" fill="#e0567a"/><circle cx="250.0" cy="128.4" r="9.2" fill="#2a2018"/><circle cx="250.0" cy="130.4" r="8.0" fill="#f1c27d"/><circle cx="247.1" cy="130.0" r="1.0" fill="#222"/><circle cx="252.9" cy="130.0" r="1.0" fill="#222"/><path d="M247.2 133.6Q250.0 136.4 252.8 133.6" fill="none" stroke="#a0522d" stroke-width="1.0" stroke-linecap="round"/><rect x="226" y="102" width="12" height="9" rx="2" fill="#333"/><polygon points="262.0,26.0 265.7,34.9 275.3,35.7 268.0,41.9 270.2,51.3 262.0,46.3 253.8,51.3 256.0,41.9 248.7,35.7 258.3,34.9" fill="#ffd54a" stroke="#e2a600" stroke-width="2"/><polygon points="40.0,77.0 42.4,82.7 48.6,83.2 43.9,87.3 45.3,93.3 40.0,90.0 34.7,93.3 36.1,87.3 31.4,83.2 37.6,82.7" fill="#ffd54a" stroke="#e2a600" stroke-width="2"/></svg>`,
+  experiment: `<svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A child with goggles doing a science experiment with a bubbling flask"><rect width="320" height="200" rx="14" fill="#eef0ff"/><rect y="150" width="320" height="50" fill="#d9d4f0"/><rect x="150" y="120" width="150" height="48" rx="4" fill="#b99a6b"/><path d="M206 70h20v30l22 40q4 10-8 10h-48q-12 0-8-10l22-40z" fill="#fff" stroke="#6d7380" stroke-width="3" stroke-linejoin="round"/><path d="M192 130l18-34h12l18 34q3 8-6 8h-36q-9 0-6-8z" fill="#6bd16b"/><g fill="#8ae68a" stroke="#4fb34f" stroke-width="1.5"><circle cx="206" cy="84" r="5"/><circle cx="224" cy="70" r="4"/><circle cx="214" cy="56" r="6"/><circle cx="230" cy="46" r="4"/></g><g stroke="#6d7380" stroke-width="2.5" fill="#fff"><rect x="262" y="96" width="12" height="38" rx="5"/><rect x="278" y="104" width="12" height="30" rx="5"/></g><rect x="263" y="116" width="10" height="17" rx="4" fill="#e2574c"/><rect x="279" y="118" width="10" height="15" rx="4" fill="#4a90d9"/><rect x="87.2" y="151.8" width="6.6" height="24.2" rx="2.2" fill="#3b3b5c"/><rect x="98.2" y="151.8" width="6.6" height="24.2" rx="2.2" fill="#3b3b5c"/><line x1="86.1" y1="125.4" x2="79.5" y2="149.6" stroke="#f1c27d" stroke-width="5.0" stroke-linecap="round"/><line x1="105.9" y1="125.4" x2="122.4" y2="132.0" stroke="#f1c27d" stroke-width="5.0" stroke-linecap="round"/><rect x="85.0" y="118.8" width="22.0" height="35.2" rx="7.7" fill="#fff"/><circle cx="96.0" cy="105.0" r="12.7" fill="#3b2a1a"/><circle cx="96.0" cy="107.8" r="11.0" fill="#f1c27d"/><circle cx="92.0" cy="107.2" r="1.4" fill="#222"/><circle cx="100.0" cy="107.2" r="1.4" fill="#222"/><path d="M92.2 112.2Q96.0 116.0 99.8 112.2" fill="none" stroke="#a0522d" stroke-width="1.3" stroke-linecap="round"/><rect x="82" y="116" width="28" height="9" rx="4" fill="#8fd1ff" stroke="#3f9bcf" stroke-width="2.5"/></svg>`,
+  memorable: `<svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A framed photo of a birthday cake and balloons with a heart, a happy memory"><rect width="320" height="200" rx="14" fill="#fff4dc"/><rect x="40" y="22" width="170" height="150" rx="6" fill="#fff" stroke="#c7a76b" stroke-width="5"/><rect x="56" y="38" width="138" height="104" fill="#d6ecff"/><rect x="56" y="112" width="138" height="30" fill="#f0d9a8"/><rect x="98" y="88" width="54" height="34" rx="4" fill="#ff9ab8"/><rect x="98" y="88" width="54" height="9" fill="#fff"/><g fill="#ffd54a"><rect x="108" y="72" width="4" height="16"/><rect x="123" y="72" width="4" height="16"/><rect x="138" y="72" width="4" height="16"/></g><g fill="#ff8a1c"><circle cx="110" cy="69" r="3.5"/><circle cx="125" cy="69" r="3.5"/><circle cx="140" cy="69" r="3.5"/></g><g><ellipse cx="74" cy="64" rx="10" ry="13" fill="#e2574c"/><ellipse cx="176" cy="60" rx="10" ry="13" fill="#4a90d9"/><ellipse cx="160" cy="48" rx="9" ry="12" fill="#2e9e5b"/></g><g stroke="#888" stroke-width="1.5" fill="none"><path d="M74 77Q80 100 90 120M176 73Q170 100 160 120M160 60Q150 90 140 118"/></g><g transform="translate(262 80) scale(1.8)"><path d="M0 7C-15 -4 -8 -15 0 -8C8 -15 15 -4 0 7Z" fill="#ff6b9d"/></g><polygon points="256.0,24.0 259.2,31.6 267.4,32.3 261.1,37.7 263.1,45.7 256.0,41.4 248.9,45.7 250.9,37.7 244.6,32.3 252.8,31.6" fill="#ffd54a" stroke="#e2a600" stroke-width="2"/><polygon points="290.0,129.0 292.4,134.7 298.6,135.2 293.9,139.3 295.3,145.3 290.0,142.1 284.7,145.3 286.1,139.3 281.4,135.2 287.6,134.7" fill="#ffd54a" stroke="#e2a600" stroke-width="2"/><g fill="#ff6b9d" opacity=".7"><circle cx="240" cy="150" r="3"/><circle cx="276" cy="164" r="3"/></g></svg>`,
+  opponent: `<svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Two players from different teams facing each other with a football between them"><rect width="320" height="200" rx="14" fill="#cfeaff"/><rect y="140" width="320" height="60" fill="#7fcf7a"/><g stroke="#fff" stroke-width="4" fill="none"><path d="M160 140V200"/><path d="M0 150H320" opacity=".0"/></g><g stroke="#fff" stroke-width="4"><path d="M20 140V70M20 70H62M62 70V140" fill="none"/></g><rect x="85.8" y="158.7" width="6.9" height="25.3" rx="2.3" fill="#8c2a22"/><rect x="97.3" y="158.7" width="6.9" height="25.3" rx="2.3" fill="#8c2a22"/><line x1="84.7" y1="131.1" x2="77.8" y2="156.4" stroke="#f1c27d" stroke-width="5.2" stroke-linecap="round"/><line x1="105.3" y1="131.1" x2="122.6" y2="138.0" stroke="#f1c27d" stroke-width="5.2" stroke-linecap="round"/><rect x="83.5" y="124.2" width="23.0" height="36.8" rx="8.0" fill="#e2574c"/><circle cx="95.0" cy="109.8" r="13.2" fill="#3b2a1a"/><circle cx="95.0" cy="112.7" r="11.5" fill="#f1c27d"/><circle cx="90.9" cy="112.1" r="1.5" fill="#222"/><circle cx="99.1" cy="112.1" r="1.5" fill="#222"/><path d="M91.0 117.3Q95.0 121.3 99.0 117.3" fill="none" stroke="#a0522d" stroke-width="1.4" stroke-linecap="round"/><rect x="215.8" y="158.7" width="6.9" height="25.3" rx="2.3" fill="#1f3f7a"/><rect x="227.3" y="158.7" width="6.9" height="25.3" rx="2.3" fill="#1f3f7a"/><line x1="214.7" y1="131.1" x2="197.4" y2="138.0" stroke="#f1c27d" stroke-width="5.2" stroke-linecap="round"/><line x1="235.3" y1="131.1" x2="242.2" y2="156.4" stroke="#f1c27d" stroke-width="5.2" stroke-linecap="round"/><rect x="213.5" y="124.2" width="23.0" height="36.8" rx="8.0" fill="#2e6fd4"/><circle cx="225.0" cy="109.8" r="13.2" fill="#2a2018"/><circle cx="225.0" cy="112.7" r="11.5" fill="#f1c27d"/><circle cx="220.9" cy="112.1" r="1.5" fill="#222"/><circle cx="229.1" cy="112.1" r="1.5" fill="#222"/><path d="M221.0 117.3Q225.0 121.3 229.0 117.3" fill="none" stroke="#a0522d" stroke-width="1.4" stroke-linecap="round"/><g transform="translate(160 176)"><circle r="12" fill="#fff" stroke="#333" stroke-width="2.5"/><polygon points="0,-5 5,-1.5 3,4.5 -3,4.5 -5,-1.5" fill="#333"/></g></svg>`,
+  responsibility: `<svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A child watering a plant next to a chart of jobs with tick marks"><rect width="320" height="200" rx="14" fill="#fff4dc"/><rect y="168" width="320" height="32" fill="#f0d9a8"/><rect x="214" y="30" width="86" height="116" rx="8" fill="#fff" stroke="#c7a76b" stroke-width="3"/><rect x="238" y="22" width="38" height="14" rx="5" fill="#c7a76b"/><path d="M224 52l5 6 10-12" fill="none" stroke="#2e9e5b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><rect x="246" y="46" width="42" height="9" rx="4" fill="#d8d8e2"/><path d="M224 82l5 6 10-12" fill="none" stroke="#2e9e5b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><rect x="246" y="76" width="42" height="9" rx="4" fill="#d8d8e2"/><path d="M224 112l5 6 10-12" fill="none" stroke="#2e9e5b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><rect x="246" y="106" width="42" height="9" rx="4" fill="#d8d8e2"/><rect x="78.0" y="154.0" width="6.0" height="22.0" rx="2.0" fill="#3b3b5c"/><rect x="88.0" y="154.0" width="6.0" height="22.0" rx="2.0" fill="#3b3b5c"/><line x1="77.0" y1="130.0" x2="71.0" y2="152.0" stroke="#f1c27d" stroke-width="4.5" stroke-linecap="round"/><line x1="95.0" y1="130.0" x2="110.0" y2="136.0" stroke="#f1c27d" stroke-width="4.5" stroke-linecap="round"/><rect x="76.0" y="124.0" width="20.0" height="32.0" rx="7.0" fill="#2e8bc0"/><circle cx="86.0" cy="111.5" r="11.5" fill="#3b2a1a"/><circle cx="86.0" cy="114.0" r="10.0" fill="#f1c27d"/><circle cx="82.4" cy="113.5" r="1.3" fill="#222"/><circle cx="89.6" cy="113.5" r="1.3" fill="#222"/><path d="M82.5 118.0Q86.0 121.5 89.5 118.0" fill="none" stroke="#a0522d" stroke-width="1.2" stroke-linecap="round"/><rect x="112" y="124" width="28" height="24" rx="5" fill="#4aa8e0" stroke="#2f86bf" stroke-width="2.5"/><path d="M140 132L162 118" stroke="#2f86bf" stroke-width="5" stroke-linecap="round"/><path d="M114 128Q112 112 130 114" fill="none" stroke="#2f86bf" stroke-width="3" stroke-linecap="round"/><g fill="#7cc4f2"><ellipse cx="168" cy="132" rx="2.6" ry="4"/><ellipse cx="173" cy="144" rx="2.6" ry="4"/><ellipse cx="164" cy="146" rx="2.6" ry="4"/></g><path d="M158 160h34l-5 22h-24z" fill="#cf7a45"/><path d="M175 160V138" stroke="#3f9d4a" stroke-width="4" stroke-linecap="round"/><path d="M175 148Q160 140 156 128Q172 128 175 148ZM175 142Q190 134 194 122Q178 122 175 142Z" fill="#52b85c"/></svg>`,
+  decorate: `<svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A child on a stool hanging colourful bunting and balloons on a classroom wall"><rect width="320" height="200" rx="14" fill="#fdf1d6"/><rect y="168" width="320" height="32" fill="#e8c88e"/><rect x="0" y="0" width="320" height="168" rx="14" fill="#fbe9c0"/><path d="M10 40Q160 96 310 40" fill="none" stroke="#6b4423" stroke-width="2.5"/><g stroke="#fff" stroke-width="2"><polygon points="40,54 62,60 48,80" fill="#e2574c"/><polygon points="86,70 108,74 94,94" fill="#ffd54a"/><polygon points="132,80 154,82 140,102" fill="#2e9e5b"/><polygon points="178,80 200,78 188,100" fill="#4a90d9"/><polygon points="224,72 246,66 236,88" fill="#e0567a"/><polygon points="268,60 290,52 282,76" fill="#ff8a1c"/></g><g><ellipse cx="40" cy="120" rx="14" ry="18" fill="#e0567a"/><ellipse cx="68" cy="130" rx="14" ry="18" fill="#4a90d9"/><ellipse cx="288" cy="118" rx="14" ry="18" fill="#ffd54a"/><ellipse cx="258" cy="130" rx="14" ry="18" fill="#2e9e5b"/></g><g stroke="#888" stroke-width="1.5"><path d="M40 138V160M68 148V166M288 136V160M258 148V166"/></g><rect x="124" y="140" width="48" height="12" rx="3" fill="#a9733d"/><rect x="130" y="152" width="6" height="30" fill="#8a5a2b"/><rect x="160" y="152" width="6" height="30" fill="#8a5a2b"/><rect x="140.0" y="120.0" width="6.0" height="22.0" rx="2.0" fill="#3b3b5c"/><rect x="150.0" y="120.0" width="6.0" height="22.0" rx="2.0" fill="#3b3b5c"/><line x1="139.0" y1="96.0" x2="131.0" y2="80.0" stroke="#f1c27d" stroke-width="4.5" stroke-linecap="round"/><line x1="157.0" y1="96.0" x2="165.0" y2="80.0" stroke="#f1c27d" stroke-width="4.5" stroke-linecap="round"/><rect x="138.0" y="90.0" width="20.0" height="32.0" rx="7.0" fill="#2e9e5b"/><circle cx="148.0" cy="77.5" r="11.5" fill="#3b2a1a"/><circle cx="148.0" cy="80.0" r="10.0" fill="#f1c27d"/><circle cx="144.4" cy="79.5" r="1.3" fill="#222"/><circle cx="151.6" cy="79.5" r="1.3" fill="#222"/><path d="M144.5 84.0Q148.0 87.5 151.5 84.0" fill="none" stroke="#a0522d" stroke-width="1.2" stroke-linecap="round"/></svg>`,
+  predator: `<svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A hawk flying down towards a small mouse in the grass"><rect width="320" height="200" rx="14" fill="#d6ecff"/><rect y="150" width="320" height="50" fill="#8fd18a"/><g stroke="#5fb46a" stroke-width="3" stroke-linecap="round"><path d="M30 160l-4-14M40 160l3-16M250 162l-3-14M262 162l4-15M290 160l-3-12"/></g><path d="M146 64Q100 38 48 74Q100 66 146 84Z" fill="#a06a35"/><path d="M174 64Q220 38 272 74Q220 66 174 84Z" fill="#a06a35"/><ellipse cx="160" cy="72" rx="16" ry="27" fill="#8a5a2b"/><path d="M152 76q8 20 16 0z" fill="#e8d3a8"/><circle cx="160" cy="42" r="11.5" fill="#f2e2c4"/><path d="M155 46l5 11 5-11z" fill="#ffb703"/><circle cx="155" cy="39" r="2.2" fill="#222"/><circle cx="165" cy="39" r="2.2" fill="#222"/><path d="M153 97l-4 15M160 99v16M167 97l4 15" stroke="#ffb703" stroke-width="3.2" stroke-linecap="round"/><g stroke="#9bb9d6" stroke-width="2.5" stroke-linecap="round"><path d="M120 30v14M200 30v14M100 56v10M220 56v10"/></g><path d="M138 164Q118 176 108 160" fill="none" stroke="#b0b0bc" stroke-width="3" stroke-linecap="round"/><ellipse cx="160" cy="162" rx="23" ry="13" fill="#b9b9c6"/><circle cx="182" cy="154" r="9.5" fill="#b9b9c6"/><circle cx="181" cy="145" r="5.5" fill="#f4a6b8"/><circle cx="186" cy="153" r="2" fill="#222"/><circle cx="192" cy="157" r="2.2" fill="#f4a6b8"/></svg>`,
+  receipt: `<svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A long shop receipt with items and a total next to a shopping bag"><rect width="320" height="200" rx="14" fill="#fff4dc"/><rect y="168" width="320" height="32" fill="#f0d9a8"/><path d="M110 14H210V176L200 168L190 176L180 168L170 176L160 168L150 176L140 168L130 176L120 168L110 176Z" fill="#fff" stroke="#b9b9c4" stroke-width="3"/><g fill="#c3c3d0"><rect x="124" y="30" width="72" height="8" rx="3"/></g><g fill="#9a9aa8"><rect x="124" y="54" width="42" height="6" rx="3"/><rect x="124" y="70" width="34" height="6" rx="3"/><rect x="124" y="86" width="48" height="6" rx="3"/><rect x="124" y="102" width="38" height="6" rx="3"/></g><g fill="#6d6d7c"><rect x="176" y="54" width="20" height="6" rx="3"/><rect x="180" y="70" width="16" height="6" rx="3"/><rect x="176" y="86" width="20" height="6" rx="3"/><rect x="178" y="102" width="18" height="6" rx="3"/></g><line x1="124" y1="122" x2="196" y2="122" stroke="#333" stroke-width="2"/><text x="124" y="146" font-family="Arial, sans-serif" font-weight="700" font-size="16" fill="#333">TOTAL</text><rect x="172" y="132" width="24" height="12" rx="3" fill="#2e9e5b"/><g transform="translate(250 100)"><path d="M-30 0H30L26 70H-26Z" fill="#e0567a"/><path d="M-14 0V-14Q0 -26 14 -14V0" fill="none" stroke="#a82e56" stroke-width="5"/></g><g fill="#ffd54a" stroke="#e2a600" stroke-width="2"><circle cx="58" cy="156" r="11"/><circle cx="82" cy="162" r="11"/><circle cx="68" cy="140" r="11"/></g></svg>`,
+  explore: `<svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A child with a map and binoculars looking over an old town and hills"><rect width="320" height="200" rx="14" fill="#d6ecff"/><circle cx="268" cy="36" r="18" fill="#ffd54a"/><path d="M0 130L70 64L140 130Z" fill="#9db4cf"/><path d="M100 130L170 74L240 130Z" fill="#b4c7dd"/><rect y="130" width="320" height="70" fill="#8fd18a"/><g><rect x="190" y="98" width="30" height="34" fill="#ffd9b3"/><polygon points="186,98 205,78 224,98" fill="#b4533c"/><rect x="232" y="108" width="26" height="24" fill="#f4c28b"/><polygon points="229,108 245,92 261,108" fill="#8c3d2d"/><rect x="266" y="104" width="30" height="28" fill="#ffd9b3"/><polygon points="262,104 281,86 300,104" fill="#b4533c"/></g><path d="M30 200Q120 150 180 150T300 138" fill="none" stroke="#d2a86a" stroke-width="10" stroke-linecap="round" stroke-dasharray="2 12"/><rect x="69.6" y="155.4" width="7.8" height="28.6" rx="2.6" fill="#3b3b5c"/><rect x="82.6" y="155.4" width="7.8" height="28.6" rx="2.6" fill="#3b3b5c"/><line x1="68.3" y1="124.2" x2="48.8" y2="132.0" stroke="#f1c27d" stroke-width="5.9" stroke-linecap="round"/><line x1="91.7" y1="124.2" x2="102.1" y2="103.4" stroke="#f1c27d" stroke-width="5.9" stroke-linecap="round"/><rect x="67.0" y="116.4" width="26.0" height="41.6" rx="9.1" fill="#2e9e5b"/><circle cx="80.0" cy="100.1" r="14.9" fill="#3b2a1a"/><circle cx="80.0" cy="103.4" r="13.0" fill="#f1c27d"/><circle cx="75.3" cy="102.7" r="1.7" fill="#222"/><circle cx="84.7" cy="102.7" r="1.7" fill="#222"/><path d="M75.5 108.6Q80.0 113.1 84.5 108.6" fill="none" stroke="#a0522d" stroke-width="1.6" stroke-linecap="round"/><g transform="translate(97 108)"><rect x="-9" y="-6" width="9" height="14" rx="3" fill="#333"/><rect x="2" y="-6" width="9" height="14" rx="3" fill="#333"/><rect x="-2" y="-3" width="5" height="4" fill="#333"/></g><g transform="translate(46 150) rotate(-14)"><rect width="34" height="26" rx="3" fill="#fff6d6" stroke="#c7a76b" stroke-width="2"/><path d="M6 20Q14 6 22 16T30 6" fill="none" stroke="#e2574c" stroke-width="2" stroke-dasharray="3 3"/><circle cx="29" cy="6" r="3" fill="#e2574c"/></g></svg>`,
+  device: `<svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A phone, a tablet and a laptop, three electronic devices"><rect width="320" height="200" rx="14" fill="#e8f0ff"/><rect y="160" width="320" height="40" fill="#cfd8e3"/><g transform="translate(36 70)"><rect width="56" height="100" rx="9" fill="#333" stroke="#111" stroke-width="2"/><rect x="5" y="10" width="46" height="76" rx="3" fill="#9fd4ff"/><circle cx="28" cy="94" r="2.6" fill="#888"/><circle cx="20" cy="30" r="7" fill="#ffd54a"/><rect x="14" y="48" width="28" height="5" rx="2" fill="#fff"/><rect x="14" y="58" width="22" height="5" rx="2" fill="#fff"/></g><g transform="translate(112 34)"><rect width="86" height="124" rx="9" fill="#444" stroke="#111" stroke-width="2"/><rect x="7" y="9" width="72" height="100" rx="3" fill="#b9e8c8"/><circle cx="43" cy="116" r="3" fill="#888"/><circle cx="30" cy="38" r="9" fill="#ff8a1c"/><rect x="46" y="32" width="26" height="6" rx="2" fill="#fff"/><rect x="46" y="44" width="20" height="6" rx="2" fill="#fff"/><rect x="18" y="68" width="48" height="8" rx="3" fill="#fff"/></g><g transform="translate(212 64)"><rect x="8" y="0" width="86" height="58" rx="5" fill="#444" stroke="#111" stroke-width="2"/><rect x="14" y="6" width="74" height="46" fill="#ffd8e6"/><path d="M0 62H102L96 76H6Z" fill="#9da3ad" stroke="#6d7380" stroke-width="2"/><circle cx="51" cy="29" r="9" fill="#e0567a"/></g></svg>`,
+  disappointed: `<svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A sad child looking at an ice cream that fell on the ground"><rect width="320" height="200" rx="14" fill="#e6ecf5"/><rect y="168" width="320" height="32" fill="#c9d1de"/><g fill="#9aa6b8"><ellipse cx="248" cy="36" rx="34" ry="14"/><ellipse cx="222" cy="44" rx="24" ry="12"/><ellipse cx="274" cy="46" rx="26" ry="11"/></g><g stroke="#6bc1ee" stroke-width="3" stroke-linecap="round"><path d="M226 66l-4 12M246 64l-4 12M266 66l-4 12M282 64l-4 12"/></g><rect x="97.6" y="149.9" width="9.3" height="34.1" rx="3.1" fill="#3b3b5c"/><rect x="113.1" y="149.9" width="9.3" height="34.1" rx="3.1" fill="#3b3b5c"/><line x1="96.0" y1="112.7" x2="86.8" y2="146.8" stroke="#f1c27d" stroke-width="7.0" stroke-linecap="round"/><line x1="124.0" y1="112.7" x2="133.2" y2="146.8" stroke="#f1c27d" stroke-width="7.0" stroke-linecap="round"/><rect x="94.5" y="103.4" width="31.0" height="49.6" rx="10.8" fill="#4a90d9"/><circle cx="110.0" cy="84.0" r="17.8" fill="#3b2a1a"/><circle cx="110.0" cy="87.9" r="15.5" fill="#f1c27d"/><circle cx="104.4" cy="87.1" r="2.0" fill="#222"/><circle cx="115.6" cy="87.1" r="2.0" fill="#222"/><path d="M104.6 94.1Q110.0 99.5 115.4 94.1" fill="none" stroke="#a0522d" stroke-width="1.9" stroke-linecap="round"/><rect x="102.2" y="91.0" width="15.5" height="10.8" fill="#f1c27d"/><path d="M104.6 99.5Q110.0 93.3 115.4 99.5" fill="none" stroke="#a0522d" stroke-width="2.0" stroke-linecap="round"/><path d="M104 120v14" stroke="#6bc1ee" stroke-width="3" stroke-linecap="round"/><ellipse cx="103" cy="137" rx="2.5" ry="4" fill="#6bc1ee"/><g transform="translate(222 176)"><path d="M-26 6Q-8 -6 8 2Q24 -4 30 8Z" fill="#ff9ab8" stroke="#e2749a" stroke-width="2"/><polygon points="-10,2 6,2 -2,-30" fill="#e8b46a" transform="rotate(38 -2 2) translate(14 4)"/></g></svg>`,
+  exhausted: `<svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A very tired child with sweat drops sitting down after running on a track"><rect width="320" height="200" rx="14" fill="#fdf1d6"/><rect y="150" width="320" height="50" fill="#d9774a"/><g stroke="#fff" stroke-width="3"><path d="M0 168H320M0 186H320"/></g><g stroke="#fff" stroke-width="5"><path d="M270 100V168"/></g><g fill="#333"><rect x="240" y="92" width="30" height="10"/></g><g fill="#fff"><rect x="240" y="92" width="10" height="5"/><rect x="260" y="92" width="10" height="5"/><rect x="250" y="97" width="10" height="5"/></g><rect x="119.2" y="148.3" width="8.1" height="29.7" rx="2.7" fill="#3b3b5c"/><rect x="132.7" y="148.3" width="8.1" height="29.7" rx="2.7" fill="#3b3b5c"/><line x1="117.8" y1="115.9" x2="109.8" y2="145.6" stroke="#f1c27d" stroke-width="6.1" stroke-linecap="round"/><line x1="142.2" y1="115.9" x2="150.2" y2="145.6" stroke="#f1c27d" stroke-width="6.1" stroke-linecap="round"/><rect x="116.5" y="107.8" width="27.0" height="43.2" rx="9.5" fill="#e2574c"/><circle cx="130.0" cy="90.9" r="15.5" fill="#3b2a1a"/><circle cx="130.0" cy="94.3" r="13.5" fill="#f1c27d"/><circle cx="125.1" cy="93.6" r="1.8" fill="#222"/><circle cx="134.9" cy="93.6" r="1.8" fill="#222"/><path d="M125.3 99.7Q130.0 104.4 134.7 99.7" fill="none" stroke="#a0522d" stroke-width="1.6" stroke-linecap="round"/><rect x="123.2" y="97.0" width="13.5" height="9.5" fill="#f1c27d"/><path d="M125.3 104.4Q130.0 99.0 134.7 104.4" fill="none" stroke="#a0522d" stroke-width="1.8" stroke-linecap="round"/><g fill="#6bc1ee"><ellipse cx="102" cy="86" rx="3.5" ry="6"/><ellipse cx="160" cy="80" rx="3.5" ry="6"/><ellipse cx="98" cy="110" rx="3" ry="5"/><ellipse cx="164" cy="104" rx="3" ry="5"/></g><g font-family="Arial, sans-serif" font-weight="700" fill="#7a7a8c"><text x="170" y="62" font-size="22">z</text><text x="186" y="46" font-size="17">z</text></g><g transform="translate(60 176)"><rect x="-8" y="-28" width="16" height="28" rx="5" fill="#6bc1ee" stroke="#3f9bcf" stroke-width="2"/><rect x="-5" y="-33" width="10" height="6" rx="2" fill="#333"/></g></svg>`,
+  elderly: `<svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="An elderly woman with white hair and glasses holding a walking stick"><rect width="320" height="200" rx="14" fill="#fdf0e0"/><rect y="178" width="320" height="22" fill="#ecd3ae"/><rect x="138.0" y="149.0" width="9.0" height="33.0" rx="3.0" fill="#5b4a7a"/><rect x="153.0" y="149.0" width="9.0" height="33.0" rx="3.0" fill="#5b4a7a"/><line x1="136.5" y1="113.0" x2="127.5" y2="146.0" stroke="#f1c27d" stroke-width="6.8" stroke-linecap="round"/><line x1="163.5" y1="113.0" x2="186.0" y2="122.0" stroke="#f1c27d" stroke-width="6.8" stroke-linecap="round"/><rect x="135.0" y="104.0" width="30.0" height="48.0" rx="10.5" fill="#8e6bbf"/><circle cx="150.0" cy="69.5" r="7.5" fill="#f0f0f4"/><circle cx="150.0" cy="85.2" r="17.2" fill="#f0f0f4"/><circle cx="150.0" cy="89.0" r="15.0" fill="#f1c27d"/><circle cx="144.6" cy="88.2" r="2.0" fill="#222"/><circle cx="155.4" cy="88.2" r="2.0" fill="#222"/><path d="M144.8 95.0Q150.0 100.2 155.2 95.0" fill="none" stroke="#a0522d" stroke-width="1.8" stroke-linecap="round"/><circle cx="144.3" cy="88.2" r="5.4" fill="none" stroke="#555" stroke-width="1.5"/><circle cx="155.7" cy="88.2" r="5.4" fill="none" stroke="#555" stroke-width="1.5"/><line x1="149.6" y1="88.2" x2="150.4" y2="88.2" stroke="#555" stroke-width="1.5"/><path d="M186.0 122.0V182.0" stroke="#8a5a2b" stroke-width="4.5" stroke-linecap="round" fill="none"/><path d="M178.5 120.5Q178.5 110.0 186.0 113.0" stroke="#8a5a2b" stroke-width="4.5" fill="none" stroke-linecap="round"/><path d="M138 98q3-3 6 0M156 98q3-3 6 0" fill="none" stroke="#c98f63" stroke-width="1.4" stroke-linecap="round"/><path d="M212 190c0-22 10-32 12-46 4 18 14 24 14 46z" fill="#6fcf6a" opacity=".0"/></svg>`,
+  sketch: `<svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A child drawing a simple pencil sketch of a mountain on paper"><rect width="320" height="200" rx="14" fill="#eef7d8"/><rect y="170" width="320" height="30" fill="#d7e8b0"/><g transform="translate(150 28)"><rect width="140" height="108" rx="4" fill="#fff" stroke="#9aa0ad" stroke-width="3"/><path d="M14 90L52 36L78 70L96 48L126 90Z" fill="none" stroke="#555" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="108" cy="26" r="8" fill="none" stroke="#555" stroke-width="2.2"/><path d="M14 90H126" stroke="#555" stroke-width="2.2"/></g><path d="M170 136L150 190M270 136L290 190" stroke="#8a5a2b" stroke-width="5" stroke-linecap="round"/><rect x="77.6" y="151.4" width="7.8" height="28.6" rx="2.6" fill="#3b3b5c"/><rect x="90.6" y="151.4" width="7.8" height="28.6" rx="2.6" fill="#3b3b5c"/><line x1="76.3" y1="120.2" x2="68.5" y2="148.8" stroke="#f1c27d" stroke-width="5.9" stroke-linecap="round"/><line x1="99.7" y1="120.2" x2="119.2" y2="128.0" stroke="#f1c27d" stroke-width="5.9" stroke-linecap="round"/><rect x="75.0" y="112.4" width="26.0" height="41.6" rx="9.1" fill="#e0567a"/><circle cx="88.0" cy="96.1" r="14.9" fill="#3b2a1a"/><circle cx="88.0" cy="99.4" r="13.0" fill="#f1c27d"/><circle cx="83.3" cy="98.7" r="1.7" fill="#222"/><circle cx="92.7" cy="98.7" r="1.7" fill="#222"/><path d="M83.5 104.6Q88.0 109.1 92.5 104.6" fill="none" stroke="#a0522d" stroke-width="1.6" stroke-linecap="round"/><g transform="translate(128 112) rotate(-35)"><rect width="30" height="6" rx="2" fill="#f4c542" stroke="#c9a017" stroke-width="1.5"/><polygon points="30,0 38,3 30,6" fill="#e8c9a0"/><polygon points="35,1.5 38,3 35,4.5" fill="#333"/></g></svg>`,
+  camouflage: `<svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A green grasshopper sitting on a green leaf, hard to see"><rect width="320" height="200" rx="14" fill="#eef7d8"/><path d="M30 150Q52 36 170 28Q286 40 296 122Q254 192 128 182Q62 178 30 150Z" fill="#62bd5c" stroke="#3f8f3f" stroke-width="3"/><path d="M40 150Q164 108 288 112" fill="none" stroke="#3f8f3f" stroke-width="4" stroke-linecap="round"/><g stroke="#4fa64a" stroke-width="2.5" stroke-linecap="round" fill="none"><path d="M90 136L74 94M130 126L120 70M176 118L176 60M222 114L236 62M100 142L86 172M150 134L146 176M204 128L216 172"/></g><g stroke="#5cc04e" stroke-width="3.5" stroke-linecap="round" fill="none"><path d="M150 108L136 78L116 112M168 110L160 128M190 108L198 126"/><path d="M212 96Q232 72 250 66M214 98Q238 84 254 86"/></g><ellipse cx="172" cy="104" rx="38" ry="10" transform="rotate(-8 172 104)" fill="#76d466"/><circle cx="212" cy="97" r="9" fill="#76d466"/><circle cx="215" cy="94" r="2.4" fill="#222"/></svg>`,
+  vendor: `<svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A fruit vendor behind a cart of oranges and bananas with a sign"><rect width="320" height="200" rx="14" fill="#fff4dc"/><rect y="170" width="320" height="30" fill="#f0d9a8"/><polygon points="30,18 290,18 304,56 16,56" fill="#2e9e5b"/><g fill="#fff"><polygon points="30,18 66,18 60,56 16,56" opacity=".9"/><polygon points="102,18 138,18 138,56 98,56" opacity=".9"/><polygon points="174,18 210,18 218,56 178,56" opacity=".9"/><polygon points="246,18 282,18 298,56 258,56" opacity=".9"/></g><rect x="26" y="56" width="7" height="116" fill="#8a5a2b"/><rect x="287" y="56" width="7" height="116" fill="#8a5a2b"/><rect x="40" y="128" width="240" height="44" rx="5" fill="#c98a4b"/><rect x="40" y="128" width="240" height="8" fill="#a9733d"/><g fill="#ff9a1c" stroke="#d97706" stroke-width="2"><circle cx="70" cy="118" r="12"/><circle cx="94" cy="118" r="12"/><circle cx="82" cy="100" r="12"/></g><g fill="#f7d94a" stroke="#d4b300" stroke-width="2"><path d="M200 126Q230 90 250 118Q232 108 214 128Z"/><path d="M214 128Q246 96 266 126Q246 114 228 130Z"/></g><g fill="#e2574c" stroke="#b73b32" stroke-width="2"><circle cx="150" cy="118" r="11"/><circle cx="172" cy="118" r="11"/><circle cx="161" cy="102" r="11"/></g><rect x="153.2" y="115.3" width="5.1" height="18.7" rx="1.7" fill="#3b3b5c"/><rect x="161.7" y="115.3" width="5.1" height="18.7" rx="1.7" fill="#3b3b5c"/><line x1="152.3" y1="94.9" x2="147.2" y2="113.6" stroke="#f1c27d" stroke-width="3.8" stroke-linecap="round"/><line x1="167.7" y1="94.9" x2="180.4" y2="100.0" stroke="#f1c27d" stroke-width="3.8" stroke-linecap="round"/><rect x="151.5" y="89.8" width="17.0" height="27.2" rx="6.0" fill="#2e8bc0"/><circle cx="160.0" cy="79.2" r="9.8" fill="#3b2a1a"/><circle cx="160.0" cy="81.3" r="8.5" fill="#f1c27d"/><circle cx="156.9" cy="80.9" r="1.1" fill="#222"/><circle cx="163.1" cy="80.9" r="1.1" fill="#222"/><path d="M157.0 84.7Q160.0 87.7 163.0 84.7" fill="none" stroke="#a0522d" stroke-width="1.0" stroke-linecap="round"/><rect x="112" y="62" width="96" height="22" rx="4" fill="#fff" stroke="#2e9e5b" stroke-width="3"/><text x="160" y="79" text-anchor="middle" font-family="Arial, sans-serif" font-weight="700" font-size="15" fill="#2e9e5b">FRUIT</text></svg>`,
+  ancient: `<svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Old stone temple ruins with cracked pillars and moss"><rect width="320" height="200" rx="14" fill="#f3e6c8"/><rect y="160" width="320" height="40" fill="#c9b184"/><circle cx="262" cy="40" r="22" fill="#f6c453" opacity=".85"/><g fill="#d7c39a" stroke="#9c8558" stroke-width="3"><rect x="52" y="62" width="30" height="100"/><rect x="100" y="86" width="30" height="76"/><rect x="190" y="52" width="30" height="110"/><rect x="238" y="96" width="30" height="66"/></g><g fill="#cdb78c" stroke="#9c8558" stroke-width="3"><rect x="44" y="52" width="46" height="12"/><rect x="182" y="42" width="46" height="12"/><path d="M90 52H182V64H90Z" opacity=".0"/></g><path d="M82 52H190" stroke="#9c8558" stroke-width="3"/><path d="M82 62H190" stroke="#9c8558" stroke-width="3"/><g stroke="#8a7348" stroke-width="2" fill="none" stroke-linecap="round"><path d="M64 80l8 14-8 12M114 108l7 12M204 74l-8 16 8 10M250 120l6 10"/></g><g fill="#6aa84f"><ellipse cx="68" cy="160" rx="14" ry="5"/><ellipse cx="206" cy="160" rx="16" ry="5"/><ellipse cx="116" cy="160" rx="12" ry="4"/></g><g fill="#bda677" stroke="#9c8558" stroke-width="2"><rect x="150" y="146" width="20" height="14"/><rect x="278" y="148" width="18" height="12"/></g></svg>`,
+  operate: `<svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A worker in a helmet pulling levers on a control panel to run a crane machine"><rect width="320" height="200" rx="14" fill="#e6f0ff"/><rect y="168" width="320" height="32" fill="#cfd8e3"/><rect x="214" y="110" width="80" height="58" rx="6" fill="#f4b400" stroke="#b58300" stroke-width="3"/><rect x="226" y="122" width="26" height="22" fill="#cfeaff"/><circle cx="234" cy="170" r="10" fill="#333"/><circle cx="276" cy="170" r="10" fill="#333"/><path d="M254 112L204 40H222L276 108" fill="#f4b400" stroke="#b58300" stroke-width="3" stroke-linejoin="round"/><path d="M213 40V82" stroke="#555" stroke-width="3"/><rect x="198" y="82" width="30" height="22" fill="#a9733d" stroke="#6b4423" stroke-width="2"/><rect x="40" y="116" width="76" height="54" rx="6" fill="#6d7380" stroke="#444" stroke-width="3"/><g stroke="#333" stroke-width="5" stroke-linecap="round"><path d="M62 116L56 96M88 116L96 94"/></g><g fill="#e2574c"><circle cx="56" cy="94" r="6"/></g><g fill="#2e9e5b"><circle cx="96" cy="92" r="6"/></g><g fill="#ffd54a"><circle cx="64" cy="140" r="5"/><circle cx="80" cy="140" r="5"/></g><g fill="#e2574c"><circle cx="96" cy="140" r="5"/></g><rect x="141.2" y="151.8" width="6.6" height="24.2" rx="2.2" fill="#3b3b5c"/><rect x="152.2" y="151.8" width="6.6" height="24.2" rx="2.2" fill="#3b3b5c"/><line x1="140.1" y1="125.4" x2="123.6" y2="132.0" stroke="#f1c27d" stroke-width="5.0" stroke-linecap="round"/><line x1="159.9" y1="125.4" x2="176.4" y2="132.0" stroke="#f1c27d" stroke-width="5.0" stroke-linecap="round"/><rect x="139.0" y="118.8" width="22.0" height="35.2" rx="7.7" fill="#e08a00"/><circle cx="150.0" cy="105.0" r="12.7" fill="#3b2a1a"/><circle cx="150.0" cy="107.8" r="11.0" fill="#f1c27d"/><circle cx="146.0" cy="107.2" r="1.4" fill="#222"/><circle cx="154.0" cy="107.2" r="1.4" fill="#222"/><path d="M146.2 112.2Q150.0 116.0 153.8 112.2" fill="none" stroke="#a0522d" stroke-width="1.3" stroke-linecap="round"/><path d="M139 112Q150 96 161 112Z" fill="#ffd54a" stroke="#d4a500" stroke-width="2"/></svg>`,
+  rescue: `<svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A firefighter carrying a child down a ladder from a window with flames"><rect width="320" height="200" rx="14" fill="#2f3a52"/><rect x="170" y="20" width="120" height="150" fill="#b4533c"/><rect x="190" y="40" width="60" height="64" fill="#1c2438" stroke="#e8c88e" stroke-width="4"/><g><path d="M238 100Q226 70 244 46Q246 68 262 58Q272 86 258 100Z" fill="#ff8a1c"/><path d="M244 100Q238 82 248 70Q252 84 260 80Q262 94 256 100Z" fill="#ffd54a"/><path d="M276 80Q268 60 280 44Q284 60 294 54Q298 74 288 86Z" fill="#ff8a1c"/></g><rect y="168" width="320" height="32" fill="#4a5470"/><g stroke="#e2a600" stroke-width="5" stroke-linecap="round"><path d="M126 176L170 66M154 176L198 66"/></g><g stroke="#e2a600" stroke-width="4"><path d="M134 156H162M142 134H170M150 112H178M158 90H186"/></g><rect x="139.6" y="132.4" width="4.8" height="17.6" rx="1.6" fill="#8c2a22"/><rect x="147.6" y="132.4" width="4.8" height="17.6" rx="1.6" fill="#8c2a22"/><line x1="138.8" y1="113.2" x2="126.8" y2="118.0" stroke="#f1c27d" stroke-width="3.6" stroke-linecap="round"/><line x1="153.2" y1="113.2" x2="165.2" y2="118.0" stroke="#f1c27d" stroke-width="3.6" stroke-linecap="round"/><rect x="138.0" y="108.4" width="16.0" height="25.6" rx="5.6" fill="#e2574c"/><circle cx="146.0" cy="98.4" r="9.2" fill="#3b2a1a"/><circle cx="146.0" cy="100.4" r="8.0" fill="#f1c27d"/><circle cx="143.1" cy="100.0" r="1.0" fill="#222"/><circle cx="148.9" cy="100.0" r="1.0" fill="#222"/><path d="M143.2 103.6Q146.0 106.4 148.8 103.6" fill="none" stroke="#a0522d" stroke-width="1.0" stroke-linecap="round"/><path d="M134 96Q146 80 158 96Z" fill="#ffd54a" stroke="#d4a500" stroke-width="2"/><rect x="168.0" y="117.0" width="3.0" height="11.0" rx="1.0" fill="#3b3b5c"/><rect x="173.0" y="117.0" width="3.0" height="11.0" rx="1.0" fill="#3b3b5c"/><line x1="167.5" y1="105.0" x2="163.5" y2="97.0" stroke="#f1c27d" stroke-width="2.2" stroke-linecap="round"/><line x1="176.5" y1="105.0" x2="180.5" y2="97.0" stroke="#f1c27d" stroke-width="2.2" stroke-linecap="round"/><rect x="167.0" y="102.0" width="10.0" height="16.0" rx="3.5" fill="#4a90d9"/><circle cx="172.0" cy="95.8" r="5.8" fill="#2a2018"/><circle cx="172.0" cy="97.0" r="5.0" fill="#f1c27d"/><circle cx="170.2" cy="96.8" r="0.7" fill="#222"/><circle cx="173.8" cy="96.8" r="0.7" fill="#222"/><path d="M170.2 99.0Q172.0 100.8 173.8 99.0" fill="none" stroke="#a0522d" stroke-width="0.6" stroke-linecap="round"/><g fill="#9fb4d1" opacity=".8"><ellipse cx="260" cy="26" rx="22" ry="9"/><ellipse cx="280" cy="14" rx="18" ry="8"/></g></svg>`,
+  victory: `<svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A team cheering and raising a golden trophy with confetti and a number one podium"><rect width="320" height="200" rx="14" fill="#fff4dc"/><rect y="160" width="320" height="40" fill="#e8c88e"/><rect x="116" y="124" width="88" height="46" fill="#ffd54a" stroke="#e2a600" stroke-width="3"/><text x="160" y="158" text-anchor="middle" font-family="Arial, sans-serif" font-weight="700" font-size="30" fill="#b57e00">1</text><rect x="152.4" y="103.1" width="5.7" height="20.9" rx="1.9" fill="#3b3b5c"/><rect x="161.9" y="103.1" width="5.7" height="20.9" rx="1.9" fill="#3b3b5c"/><line x1="151.4" y1="80.3" x2="143.8" y2="65.1" stroke="#f1c27d" stroke-width="4.3" stroke-linecap="round"/><line x1="168.6" y1="80.3" x2="176.2" y2="65.1" stroke="#f1c27d" stroke-width="4.3" stroke-linecap="round"/><rect x="150.5" y="74.6" width="19.0" height="30.4" rx="6.6" fill="#2e6fd4"/><circle cx="160.0" cy="62.7" r="10.9" fill="#3b2a1a"/><circle cx="160.0" cy="65.1" r="9.5" fill="#f1c27d"/><circle cx="156.6" cy="64.6" r="1.2" fill="#222"/><circle cx="163.4" cy="64.6" r="1.2" fill="#222"/><path d="M156.7 68.9Q160.0 72.2 163.3 68.9" fill="none" stroke="#a0522d" stroke-width="1.1" stroke-linecap="round"/><g transform="translate(160 22)"><path d="M-16 0H16V16Q16 30 0 32Q-16 30 -16 16Z" fill="#ffd54a" stroke="#e2a600" stroke-width="3"/><path d="M-16 6Q-28 6 -26 16Q-24 24 -14 22M16 6Q28 6 26 16Q24 24 14 22" fill="none" stroke="#e2a600" stroke-width="3"/><rect x="-4" y="32" width="8" height="8" fill="#e2a600"/><rect x="-12" y="40" width="24" height="6" rx="2" fill="#b57e00"/></g><rect x="53.2" y="157.3" width="5.1" height="18.7" rx="1.7" fill="#3b3b5c"/><rect x="61.7" y="157.3" width="5.1" height="18.7" rx="1.7" fill="#3b3b5c"/><line x1="52.4" y1="136.9" x2="45.5" y2="123.3" stroke="#f1c27d" stroke-width="3.8" stroke-linecap="round"/><line x1="67.7" y1="136.9" x2="74.5" y2="123.3" stroke="#f1c27d" stroke-width="3.8" stroke-linecap="round"/><rect x="51.5" y="131.8" width="17.0" height="27.2" rx="6.0" fill="#2e6fd4"/><circle cx="60.0" cy="121.2" r="9.8" fill="#2a2018"/><circle cx="60.0" cy="123.3" r="8.5" fill="#f1c27d"/><circle cx="56.9" cy="122.9" r="1.1" fill="#222"/><circle cx="63.1" cy="122.9" r="1.1" fill="#222"/><path d="M57.0 126.7Q60.0 129.7 63.0 126.7" fill="none" stroke="#a0522d" stroke-width="1.0" stroke-linecap="round"/><rect x="253.2" y="157.3" width="5.1" height="18.7" rx="1.7" fill="#3b3b5c"/><rect x="261.7" y="157.3" width="5.1" height="18.7" rx="1.7" fill="#3b3b5c"/><line x1="252.3" y1="136.9" x2="245.6" y2="123.3" stroke="#f1c27d" stroke-width="3.8" stroke-linecap="round"/><line x1="267.6" y1="136.9" x2="274.4" y2="123.3" stroke="#f1c27d" stroke-width="3.8" stroke-linecap="round"/><rect x="251.5" y="131.8" width="17.0" height="27.2" rx="6.0" fill="#2e6fd4"/><circle cx="260.0" cy="121.2" r="9.8" fill="#3b2a1a"/><circle cx="260.0" cy="123.3" r="8.5" fill="#f1c27d"/><circle cx="256.9" cy="122.9" r="1.1" fill="#222"/><circle cx="263.1" cy="122.9" r="1.1" fill="#222"/><path d="M257.0 126.7Q260.0 129.7 263.0 126.7" fill="none" stroke="#a0522d" stroke-width="1.0" stroke-linecap="round"/><g><rect x="30" y="30" width="7" height="12" rx="2" fill="#e2574c" transform="rotate(20 30 30)"/><rect x="70" y="56" width="7" height="12" rx="2" fill="#4a90d9" transform="rotate(-30 70 56)"/><rect x="110" y="24" width="7" height="12" rx="2" fill="#2e9e5b" transform="rotate(40 110 24)"/><rect x="210" y="30" width="7" height="12" rx="2" fill="#e0567a" transform="rotate(-20 210 30)"/><rect x="250" y="52" width="7" height="12" rx="2" fill="#ff8a1c" transform="rotate(30 250 52)"/><rect x="290" y="28" width="7" height="12" rx="2" fill="#4a90d9" transform="rotate(-40 290 28)"/><rect x="40" y="90" width="7" height="12" rx="2" fill="#ffd54a" transform="rotate(10 40 90)"/><rect x="284" y="92" width="7" height="12" rx="2" fill="#2e9e5b" transform="rotate(-10 284 92)"/><rect x="190" y="60" width="7" height="12" rx="2" fill="#e2574c" transform="rotate(25 190 60)"/><rect x="130" y="70" width="7" height="12" rx="2" fill="#ff8a1c" transform="rotate(-25 130 70)"/></g></svg>`,
+  relative: `<svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="An aunt with a suitcase arriving at a house and a happy child greeting her"><rect width="320" height="200" rx="14" fill="#d6ecff"/><rect y="164" width="320" height="36" fill="#8fd18a"/><polygon points="182,74 246,28 310,74" fill="#b4533c"/><rect x="190" y="74" width="112" height="94" fill="#ffd9b3"/><rect x="228" y="108" width="36" height="60" rx="4" fill="#8a5a2b"/><circle cx="257" cy="140" r="2.6" fill="#ffd54a"/><rect x="200" y="90" width="22" height="22" rx="3" fill="#bfe3ff" stroke="#fff" stroke-width="3"/><rect x="272" y="90" width="22" height="22" rx="3" fill="#bfe3ff" stroke="#fff" stroke-width="3"/><rect x="62.0" y="154.0" width="6.0" height="22.0" rx="2.0" fill="#3b3b5c"/><rect x="72.0" y="154.0" width="6.0" height="22.0" rx="2.0" fill="#3b3b5c"/><line x1="61.0" y1="130.0" x2="55.0" y2="152.0" stroke="#f1c27d" stroke-width="4.5" stroke-linecap="round"/><line x1="79.0" y1="130.0" x2="87.0" y2="114.0" stroke="#f1c27d" stroke-width="4.5" stroke-linecap="round"/><rect x="60.0" y="124.0" width="20.0" height="32.0" rx="7.0" fill="#e0567a"/><circle cx="70.0" cy="101.0" r="5.0" fill="#2a2018"/><circle cx="70.0" cy="111.5" r="11.5" fill="#2a2018"/><circle cx="70.0" cy="114.0" r="10.0" fill="#f1c27d"/><circle cx="66.4" cy="113.5" r="1.3" fill="#222"/><circle cx="73.6" cy="113.5" r="1.3" fill="#222"/><path d="M66.5 118.0Q70.0 121.5 73.5 118.0" fill="none" stroke="#a0522d" stroke-width="1.2" stroke-linecap="round"/><path d="M106 150h-8" stroke="#6b4423" stroke-width="3" stroke-linecap="round"/><rect x="100" y="152" width="30" height="24" rx="4" fill="#9c6b3c"/><path d="M109 152v-5h12v5" fill="none" stroke="#6b4423" stroke-width="3"/><rect x="153.6" y="158.4" width="4.8" height="17.6" rx="1.6" fill="#3b3b5c"/><rect x="161.6" y="158.4" width="4.8" height="17.6" rx="1.6" fill="#3b3b5c"/><line x1="152.8" y1="139.2" x2="146.4" y2="126.4" stroke="#f1c27d" stroke-width="3.6" stroke-linecap="round"/><line x1="167.2" y1="139.2" x2="173.6" y2="126.4" stroke="#f1c27d" stroke-width="3.6" stroke-linecap="round"/><rect x="152.0" y="134.4" width="16.0" height="25.6" rx="5.6" fill="#ffb703"/><circle cx="160.0" cy="124.4" r="9.2" fill="#3b2a1a"/><circle cx="160.0" cy="126.4" r="8.0" fill="#f1c27d"/><circle cx="157.1" cy="126.0" r="1.0" fill="#222"/><circle cx="162.9" cy="126.0" r="1.0" fill="#222"/><path d="M157.2 129.6Q160.0 132.4 162.8 129.6" fill="none" stroke="#a0522d" stroke-width="1.0" stroke-linecap="round"/><g transform="translate(70 34) scale(1.1)"><path d="M0 7C-15 -4 -8 -15 0 -8C8 -15 15 -4 0 7Z" fill="#ff6b9d"/></g><g transform="translate(160 56) scale(1.3)"><path d="M0 7C-15 -4 -8 -15 0 -8C8 -15 15 -4 0 7Z" fill="#ff6b9d"/></g><g transform="translate(116 22) scale(0.8)"><path d="M0 7C-15 -4 -8 -15 0 -8C8 -15 15 -4 0 7Z" fill="#ff6b9d"/></g></svg>`,
+  weave: `<svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hands weaving strips of bamboo over and under to make a basket"><rect width="320" height="200" rx="14" fill="#fdf1d6"/><rect y="168" width="320" height="32" fill="#e8c88e"/><g transform="translate(60 40)"><rect width="130" height="110" rx="6" fill="#f6e6bd" stroke="#c7a76b" stroke-width="3"/><rect x="10" y="8" width="11" height="94" rx="4" fill="#d9a441"/><rect x="30" y="8" width="11" height="94" rx="4" fill="#d9a441"/><rect x="50" y="8" width="11" height="94" rx="4" fill="#d9a441"/><rect x="70" y="8" width="11" height="94" rx="4" fill="#d9a441"/><rect x="90" y="8" width="11" height="94" rx="4" fill="#d9a441"/><rect x="110" y="8" width="11" height="94" rx="4" fill="#d9a441"/><rect x="8" y="16" width="114" height="11" rx="4" fill="#9c6b22" opacity=".95"/><rect x="8" y="40" width="114" height="11" rx="4" fill="#b98a3a" opacity=".55"/><rect x="8" y="64" width="114" height="11" rx="4" fill="#9c6b22" opacity=".95"/><rect x="8" y="88" width="114" height="11" rx="4" fill="#b98a3a" opacity=".55"/></g><g transform="translate(236 102)"><path d="M-34 0H34L28 52Q0 62 -28 52Z" fill="#d9a441" stroke="#9c6b22" stroke-width="3"/><path d="M-30 14H30M-28 28H28M-26 42H26" stroke="#9c6b22" stroke-width="3"/><path d="M-34 0Q0 -22 34 0" fill="none" stroke="#9c6b22" stroke-width="5"/></g><rect x="41.6" y="166.4" width="4.8" height="17.6" rx="1.6" fill="#3b3b5c"/><rect x="49.6" y="166.4" width="4.8" height="17.6" rx="1.6" fill="#3b3b5c"/><line x1="40.8" y1="147.2" x2="36.0" y2="164.8" stroke="#f1c27d" stroke-width="3.6" stroke-linecap="round"/><line x1="55.2" y1="147.2" x2="67.2" y2="152.0" stroke="#f1c27d" stroke-width="3.6" stroke-linecap="round"/><rect x="40.0" y="142.4" width="16.0" height="25.6" rx="5.6" fill="#e0567a"/><circle cx="48.0" cy="124.0" r="4.0" fill="#2a2018"/><circle cx="48.0" cy="132.4" r="9.2" fill="#2a2018"/><circle cx="48.0" cy="134.4" r="8.0" fill="#f1c27d"/><circle cx="45.1" cy="134.0" r="1.0" fill="#222"/><circle cx="50.9" cy="134.0" r="1.0" fill="#222"/><path d="M45.2 137.6Q48.0 140.4 50.8 137.6" fill="none" stroke="#a0522d" stroke-width="1.0" stroke-linecap="round"/><g fill="#9c6b22"><rect x="150" y="150" width="60" height="8" rx="3" transform="rotate(-8 150 150)"/><rect x="156" y="164" width="60" height="8" rx="3"/></g></svg>`,
+  hatch: `<svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A baby chick breaking out of an egg in a nest"><rect width="320" height="200" rx="14" fill="#fdf1d6"/><path d="M66 146Q160 214 254 146Q254 180 214 192Q160 208 106 192Q66 180 66 146Z" fill="#a8742f"/><g stroke="#7a4f1c" stroke-width="3.5" stroke-linecap="round" fill="none"><path d="M70 152Q160 176 250 152M84 170Q160 190 236 170M96 140Q140 154 180 144M150 150Q200 156 238 142"/></g><circle cx="160" cy="108" r="27" fill="#ffd54a"/><path d="M150 82Q160 70 170 82" fill="none" stroke="#ffd54a" stroke-width="5" stroke-linecap="round"/><circle cx="150" cy="104" r="3.4" fill="#222"/><circle cx="170" cy="104" r="3.4" fill="#222"/><path d="M154 112H166L160 124Z" fill="#ff9f1c"/><path d="M118 150L130 126L144 144L160 118L176 144L190 126L202 150Q202 190 160 190Q118 190 118 150Z" fill="#fff" stroke="#d6cdbb" stroke-width="2.5" stroke-linejoin="round"/><path transform="rotate(-24 138 78)" d="M118 92L126 70L138 86L150 68L160 92Q140 82 118 92Z" fill="#fff" stroke="#d6cdbb" stroke-width="2.5" stroke-linejoin="round"/><g stroke="#ffb703" stroke-width="3" stroke-linecap="round"><path d="M224 70v-10M214 80l-8-6M234 80l8-6"/></g></svg>`,
+  weigh: `<svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A market scale with potatoes in the tray and a dial pointer"><rect width="320" height="200" rx="14" fill="#fff4dc"/><rect y="172" width="320" height="28" fill="#f0d9a8"/><rect x="124" y="150" width="76" height="22" rx="6" fill="#6d7380"/><rect x="150" y="62" width="24" height="90" rx="6" fill="#8a909c"/><circle cx="162" cy="62" r="38" fill="#fff" stroke="#6d7380" stroke-width="5"/><g stroke="#333" stroke-width="2"><path d="M162 28v8M196 62h-8M128 62h8M172 29l-2 7M152 29l2 7"/></g><path d="M162 62L184 44" stroke="#e2574c" stroke-width="4" stroke-linecap="round"/><circle cx="162" cy="62" r="5" fill="#333"/><path d="M84 134H240" stroke="#6d7380" stroke-width="5" stroke-linecap="round"/><g fill="#d2a86a" stroke="#a27a3d" stroke-width="2.5"><ellipse cx="116" cy="124" rx="14" ry="10"/><ellipse cx="144" cy="128" rx="14" ry="9"/><ellipse cx="130" cy="112" rx="13" ry="9"/><ellipse cx="102" cy="132" rx="9" ry="6"/></g><g transform="translate(262 130)"><path d="M-16 0H16L12 34H-12Z" fill="#e0567a"/><path d="M-8 0V-8Q0 -16 8 -8V0" fill="none" stroke="#a82e56" stroke-width="3"/></g></svg>`,
+  crowded: `<svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A market street full of many people packed closely together"><rect width="320" height="200" rx="14" fill="#fff4dc"/><rect y="170" width="320" height="30" fill="#f0d9a8"/><rect x="0" y="0" width="320" height="26" fill="#e2574c"/><rect x="23.0" y="172.4" width="3.7" height="13.6" rx="1.2" fill="#3b3b5c"/><rect x="29.2" y="172.4" width="3.7" height="13.6" rx="1.2" fill="#3b3b5c"/><line x1="22.4" y1="157.5" x2="18.7" y2="171.1" stroke="#f1c27d" stroke-width="2.8" stroke-linecap="round"/><line x1="33.6" y1="157.5" x2="37.3" y2="171.1" stroke="#f1c27d" stroke-width="2.8" stroke-linecap="round"/><rect x="21.8" y="153.8" width="12.4" height="19.8" rx="4.3" fill="#4a90d9"/><circle cx="28.0" cy="146.0" r="7.1" fill="#3b2a1a"/><circle cx="28.0" cy="147.6" r="6.2" fill="#f1c27d"/><circle cx="25.8" cy="147.2" r="0.8" fill="#222"/><circle cx="30.2" cy="147.2" r="0.8" fill="#222"/><path d="M25.8 150.0Q28.0 152.2 30.2 150.0" fill="none" stroke="#a0522d" stroke-width="0.7" stroke-linecap="round"/><rect x="61.0" y="172.4" width="3.7" height="13.6" rx="1.2" fill="#3b3b5c"/><rect x="67.2" y="172.4" width="3.7" height="13.6" rx="1.2" fill="#3b3b5c"/><line x1="60.4" y1="157.5" x2="56.7" y2="171.1" stroke="#d9a066" stroke-width="2.8" stroke-linecap="round"/><line x1="71.6" y1="157.5" x2="75.3" y2="171.1" stroke="#d9a066" stroke-width="2.8" stroke-linecap="round"/><rect x="59.8" y="153.8" width="12.4" height="19.8" rx="4.3" fill="#e0567a"/><circle cx="66.0" cy="146.0" r="7.1" fill="#2a2018"/><circle cx="66.0" cy="147.6" r="6.2" fill="#d9a066"/><circle cx="63.8" cy="147.2" r="0.8" fill="#222"/><circle cx="68.2" cy="147.2" r="0.8" fill="#222"/><path d="M63.8 150.0Q66.0 152.2 68.2 150.0" fill="none" stroke="#a0522d" stroke-width="0.7" stroke-linecap="round"/><rect x="99.0" y="172.4" width="3.7" height="13.6" rx="1.2" fill="#3b3b5c"/><rect x="105.2" y="172.4" width="3.7" height="13.6" rx="1.2" fill="#3b3b5c"/><line x1="98.4" y1="157.5" x2="94.7" y2="171.1" stroke="#f1c27d" stroke-width="2.8" stroke-linecap="round"/><line x1="109.6" y1="157.5" x2="113.3" y2="171.1" stroke="#f1c27d" stroke-width="2.8" stroke-linecap="round"/><rect x="97.8" y="153.8" width="12.4" height="19.8" rx="4.3" fill="#2e9e5b"/><circle cx="104.0" cy="146.0" r="7.1" fill="#3b2a1a"/><circle cx="104.0" cy="147.6" r="6.2" fill="#f1c27d"/><circle cx="101.8" cy="147.2" r="0.8" fill="#222"/><circle cx="106.2" cy="147.2" r="0.8" fill="#222"/><path d="M101.8 150.0Q104.0 152.2 106.2 150.0" fill="none" stroke="#a0522d" stroke-width="0.7" stroke-linecap="round"/><rect x="137.0" y="172.4" width="3.7" height="13.6" rx="1.2" fill="#3b3b5c"/><rect x="143.2" y="172.4" width="3.7" height="13.6" rx="1.2" fill="#3b3b5c"/><line x1="136.4" y1="157.5" x2="132.7" y2="171.1" stroke="#e0ac69" stroke-width="2.8" stroke-linecap="round"/><line x1="147.6" y1="157.5" x2="151.3" y2="171.1" stroke="#e0ac69" stroke-width="2.8" stroke-linecap="round"/><rect x="135.8" y="153.8" width="12.4" height="19.8" rx="4.3" fill="#ff8a1c"/><circle cx="142.0" cy="146.0" r="7.1" fill="#2a2018"/><circle cx="142.0" cy="147.6" r="6.2" fill="#e0ac69"/><circle cx="139.8" cy="147.2" r="0.8" fill="#222"/><circle cx="144.2" cy="147.2" r="0.8" fill="#222"/><path d="M139.8 150.0Q142.0 152.2 144.2 150.0" fill="none" stroke="#a0522d" stroke-width="0.7" stroke-linecap="round"/><rect x="175.0" y="172.4" width="3.7" height="13.6" rx="1.2" fill="#3b3b5c"/><rect x="181.2" y="172.4" width="3.7" height="13.6" rx="1.2" fill="#3b3b5c"/><line x1="174.4" y1="157.5" x2="170.7" y2="171.1" stroke="#f1c27d" stroke-width="2.8" stroke-linecap="round"/><line x1="185.6" y1="157.5" x2="189.3" y2="171.1" stroke="#f1c27d" stroke-width="2.8" stroke-linecap="round"/><rect x="173.8" y="153.8" width="12.4" height="19.8" rx="4.3" fill="#8e6bbf"/><circle cx="180.0" cy="146.0" r="7.1" fill="#3b2a1a"/><circle cx="180.0" cy="147.6" r="6.2" fill="#f1c27d"/><circle cx="177.8" cy="147.2" r="0.8" fill="#222"/><circle cx="182.2" cy="147.2" r="0.8" fill="#222"/><path d="M177.8 150.0Q180.0 152.2 182.2 150.0" fill="none" stroke="#a0522d" stroke-width="0.7" stroke-linecap="round"/><rect x="213.0" y="172.4" width="3.7" height="13.6" rx="1.2" fill="#3b3b5c"/><rect x="219.2" y="172.4" width="3.7" height="13.6" rx="1.2" fill="#3b3b5c"/><line x1="212.4" y1="157.5" x2="208.7" y2="171.1" stroke="#d9a066" stroke-width="2.8" stroke-linecap="round"/><line x1="223.6" y1="157.5" x2="227.3" y2="171.1" stroke="#d9a066" stroke-width="2.8" stroke-linecap="round"/><rect x="211.8" y="153.8" width="12.4" height="19.8" rx="4.3" fill="#e2574c"/><circle cx="218.0" cy="146.0" r="7.1" fill="#2a2018"/><circle cx="218.0" cy="147.6" r="6.2" fill="#d9a066"/><circle cx="215.8" cy="147.2" r="0.8" fill="#222"/><circle cx="220.2" cy="147.2" r="0.8" fill="#222"/><path d="M215.8 150.0Q218.0 152.2 220.2 150.0" fill="none" stroke="#a0522d" stroke-width="0.7" stroke-linecap="round"/><rect x="251.0" y="172.4" width="3.7" height="13.6" rx="1.2" fill="#3b3b5c"/><rect x="257.2" y="172.4" width="3.7" height="13.6" rx="1.2" fill="#3b3b5c"/><line x1="250.4" y1="157.5" x2="246.7" y2="171.1" stroke="#f1c27d" stroke-width="2.8" stroke-linecap="round"/><line x1="261.6" y1="157.5" x2="265.3" y2="171.1" stroke="#f1c27d" stroke-width="2.8" stroke-linecap="round"/><rect x="249.8" y="153.8" width="12.4" height="19.8" rx="4.3" fill="#2e8bc0"/><circle cx="256.0" cy="146.0" r="7.1" fill="#3b2a1a"/><circle cx="256.0" cy="147.6" r="6.2" fill="#f1c27d"/><circle cx="253.8" cy="147.2" r="0.8" fill="#222"/><circle cx="258.2" cy="147.2" r="0.8" fill="#222"/><path d="M253.8 150.0Q256.0 152.2 258.2 150.0" fill="none" stroke="#a0522d" stroke-width="0.7" stroke-linecap="round"/><rect x="289.0" y="172.4" width="3.7" height="13.6" rx="1.2" fill="#3b3b5c"/><rect x="295.2" y="172.4" width="3.7" height="13.6" rx="1.2" fill="#3b3b5c"/><line x1="288.4" y1="157.5" x2="284.7" y2="171.1" stroke="#e0ac69" stroke-width="2.8" stroke-linecap="round"/><line x1="299.6" y1="157.5" x2="303.3" y2="171.1" stroke="#e0ac69" stroke-width="2.8" stroke-linecap="round"/><rect x="287.8" y="153.8" width="12.4" height="19.8" rx="4.3" fill="#ffb703"/><circle cx="294.0" cy="146.0" r="7.1" fill="#2a2018"/><circle cx="294.0" cy="147.6" r="6.2" fill="#e0ac69"/><circle cx="291.8" cy="147.2" r="0.8" fill="#222"/><circle cx="296.2" cy="147.2" r="0.8" fill="#222"/><path d="M291.8 150.0Q294.0 152.2 296.2 150.0" fill="none" stroke="#a0522d" stroke-width="0.7" stroke-linecap="round"/><rect x="41.0" y="136.4" width="3.7" height="13.6" rx="1.2" fill="#3b3b5c"/><rect x="47.2" y="136.4" width="3.7" height="13.6" rx="1.2" fill="#3b3b5c"/><line x1="40.4" y1="121.5" x2="36.7" y2="135.1" stroke="#e0ac69" stroke-width="2.8" stroke-linecap="round"/><line x1="51.6" y1="121.5" x2="55.3" y2="135.1" stroke="#e0ac69" stroke-width="2.8" stroke-linecap="round"/><rect x="39.8" y="117.8" width="12.4" height="19.8" rx="4.3" fill="#2e8bc0"/><circle cx="46.0" cy="110.0" r="7.1" fill="#2a2018"/><circle cx="46.0" cy="111.6" r="6.2" fill="#e0ac69"/><circle cx="43.8" cy="111.2" r="0.8" fill="#222"/><circle cx="48.2" cy="111.2" r="0.8" fill="#222"/><path d="M43.8 114.0Q46.0 116.2 48.2 114.0" fill="none" stroke="#a0522d" stroke-width="0.7" stroke-linecap="round"/><rect x="81.0" y="136.4" width="3.7" height="13.6" rx="1.2" fill="#3b3b5c"/><rect x="87.2" y="136.4" width="3.7" height="13.6" rx="1.2" fill="#3b3b5c"/><line x1="80.4" y1="121.5" x2="76.7" y2="135.1" stroke="#f1c27d" stroke-width="2.8" stroke-linecap="round"/><line x1="91.6" y1="121.5" x2="95.3" y2="135.1" stroke="#f1c27d" stroke-width="2.8" stroke-linecap="round"/><rect x="79.8" y="117.8" width="12.4" height="19.8" rx="4.3" fill="#ffb703"/><circle cx="86.0" cy="110.0" r="7.1" fill="#3b2a1a"/><circle cx="86.0" cy="111.6" r="6.2" fill="#f1c27d"/><circle cx="83.8" cy="111.2" r="0.8" fill="#222"/><circle cx="88.2" cy="111.2" r="0.8" fill="#222"/><path d="M83.8 114.0Q86.0 116.2 88.2 114.0" fill="none" stroke="#a0522d" stroke-width="0.7" stroke-linecap="round"/><rect x="119.0" y="136.4" width="3.7" height="13.6" rx="1.2" fill="#3b3b5c"/><rect x="125.2" y="136.4" width="3.7" height="13.6" rx="1.2" fill="#3b3b5c"/><line x1="118.4" y1="121.5" x2="114.7" y2="135.1" stroke="#d9a066" stroke-width="2.8" stroke-linecap="round"/><line x1="129.6" y1="121.5" x2="133.3" y2="135.1" stroke="#d9a066" stroke-width="2.8" stroke-linecap="round"/><rect x="117.8" y="117.8" width="12.4" height="19.8" rx="4.3" fill="#e2574c"/><circle cx="124.0" cy="110.0" r="7.1" fill="#2a2018"/><circle cx="124.0" cy="111.6" r="6.2" fill="#d9a066"/><circle cx="121.8" cy="111.2" r="0.8" fill="#222"/><circle cx="126.2" cy="111.2" r="0.8" fill="#222"/><path d="M121.8 114.0Q124.0 116.2 126.2 114.0" fill="none" stroke="#a0522d" stroke-width="0.7" stroke-linecap="round"/><rect x="157.0" y="136.4" width="3.7" height="13.6" rx="1.2" fill="#3b3b5c"/><rect x="163.2" y="136.4" width="3.7" height="13.6" rx="1.2" fill="#3b3b5c"/><line x1="156.4" y1="121.5" x2="152.7" y2="135.1" stroke="#f1c27d" stroke-width="2.8" stroke-linecap="round"/><line x1="167.6" y1="121.5" x2="171.3" y2="135.1" stroke="#f1c27d" stroke-width="2.8" stroke-linecap="round"/><rect x="155.8" y="117.8" width="12.4" height="19.8" rx="4.3" fill="#4a90d9"/><circle cx="162.0" cy="110.0" r="7.1" fill="#3b2a1a"/><circle cx="162.0" cy="111.6" r="6.2" fill="#f1c27d"/><circle cx="159.8" cy="111.2" r="0.8" fill="#222"/><circle cx="164.2" cy="111.2" r="0.8" fill="#222"/><path d="M159.8 114.0Q162.0 116.2 164.2 114.0" fill="none" stroke="#a0522d" stroke-width="0.7" stroke-linecap="round"/><rect x="195.0" y="136.4" width="3.7" height="13.6" rx="1.2" fill="#3b3b5c"/><rect x="201.2" y="136.4" width="3.7" height="13.6" rx="1.2" fill="#3b3b5c"/><line x1="194.4" y1="121.5" x2="190.7" y2="135.1" stroke="#e0ac69" stroke-width="2.8" stroke-linecap="round"/><line x1="205.6" y1="121.5" x2="209.3" y2="135.1" stroke="#e0ac69" stroke-width="2.8" stroke-linecap="round"/><rect x="193.8" y="117.8" width="12.4" height="19.8" rx="4.3" fill="#2e9e5b"/><circle cx="200.0" cy="110.0" r="7.1" fill="#2a2018"/><circle cx="200.0" cy="111.6" r="6.2" fill="#e0ac69"/><circle cx="197.8" cy="111.2" r="0.8" fill="#222"/><circle cx="202.2" cy="111.2" r="0.8" fill="#222"/><path d="M197.8 114.0Q200.0 116.2 202.2 114.0" fill="none" stroke="#a0522d" stroke-width="0.7" stroke-linecap="round"/><rect x="233.0" y="136.4" width="3.7" height="13.6" rx="1.2" fill="#3b3b5c"/><rect x="239.2" y="136.4" width="3.7" height="13.6" rx="1.2" fill="#3b3b5c"/><line x1="232.4" y1="121.5" x2="228.7" y2="135.1" stroke="#f1c27d" stroke-width="2.8" stroke-linecap="round"/><line x1="243.6" y1="121.5" x2="247.3" y2="135.1" stroke="#f1c27d" stroke-width="2.8" stroke-linecap="round"/><rect x="231.8" y="117.8" width="12.4" height="19.8" rx="4.3" fill="#e0567a"/><circle cx="238.0" cy="110.0" r="7.1" fill="#3b2a1a"/><circle cx="238.0" cy="111.6" r="6.2" fill="#f1c27d"/><circle cx="235.8" cy="111.2" r="0.8" fill="#222"/><circle cx="240.2" cy="111.2" r="0.8" fill="#222"/><path d="M235.8 114.0Q238.0 116.2 240.2 114.0" fill="none" stroke="#a0522d" stroke-width="0.7" stroke-linecap="round"/><rect x="271.0" y="136.4" width="3.7" height="13.6" rx="1.2" fill="#3b3b5c"/><rect x="277.2" y="136.4" width="3.7" height="13.6" rx="1.2" fill="#3b3b5c"/><line x1="270.4" y1="121.5" x2="266.7" y2="135.1" stroke="#d9a066" stroke-width="2.8" stroke-linecap="round"/><line x1="281.6" y1="121.5" x2="285.3" y2="135.1" stroke="#d9a066" stroke-width="2.8" stroke-linecap="round"/><rect x="269.8" y="117.8" width="12.4" height="19.8" rx="4.3" fill="#8e6bbf"/><circle cx="276.0" cy="110.0" r="7.1" fill="#2a2018"/><circle cx="276.0" cy="111.6" r="6.2" fill="#d9a066"/><circle cx="273.8" cy="111.2" r="0.8" fill="#222"/><circle cx="278.2" cy="111.2" r="0.8" fill="#222"/><path d="M273.8 114.0Q276.0 116.2 278.2 114.0" fill="none" stroke="#a0522d" stroke-width="0.7" stroke-linecap="round"/><rect x="23.0" y="102.4" width="3.7" height="13.6" rx="1.2" fill="#3b3b5c"/><rect x="29.2" y="102.4" width="3.7" height="13.6" rx="1.2" fill="#3b3b5c"/><line x1="22.4" y1="87.5" x2="18.7" y2="101.1" stroke="#f1c27d" stroke-width="2.8" stroke-linecap="round"/><line x1="33.6" y1="87.5" x2="37.3" y2="101.1" stroke="#f1c27d" stroke-width="2.8" stroke-linecap="round"/><rect x="21.8" y="83.8" width="12.4" height="19.8" rx="4.3" fill="#ff8a1c"/><circle cx="28.0" cy="76.0" r="7.1" fill="#3b2a1a"/><circle cx="28.0" cy="77.6" r="6.2" fill="#f1c27d"/><circle cx="25.8" cy="77.2" r="0.8" fill="#222"/><circle cx="30.2" cy="77.2" r="0.8" fill="#222"/><path d="M25.8 80.0Q28.0 82.2 30.2 80.0" fill="none" stroke="#a0522d" stroke-width="0.7" stroke-linecap="round"/><rect x="61.0" y="102.4" width="3.7" height="13.6" rx="1.2" fill="#3b3b5c"/><rect x="67.2" y="102.4" width="3.7" height="13.6" rx="1.2" fill="#3b3b5c"/><line x1="60.4" y1="87.5" x2="56.7" y2="101.1" stroke="#e0ac69" stroke-width="2.8" stroke-linecap="round"/><line x1="71.6" y1="87.5" x2="75.3" y2="101.1" stroke="#e0ac69" stroke-width="2.8" stroke-linecap="round"/><rect x="59.8" y="83.8" width="12.4" height="19.8" rx="4.3" fill="#2e9e5b"/><circle cx="66.0" cy="76.0" r="7.1" fill="#2a2018"/><circle cx="66.0" cy="77.6" r="6.2" fill="#e0ac69"/><circle cx="63.8" cy="77.2" r="0.8" fill="#222"/><circle cx="68.2" cy="77.2" r="0.8" fill="#222"/><path d="M63.8 80.0Q66.0 82.2 68.2 80.0" fill="none" stroke="#a0522d" stroke-width="0.7" stroke-linecap="round"/><rect x="99.0" y="102.4" width="3.7" height="13.6" rx="1.2" fill="#3b3b5c"/><rect x="105.2" y="102.4" width="3.7" height="13.6" rx="1.2" fill="#3b3b5c"/><line x1="98.4" y1="87.5" x2="94.7" y2="101.1" stroke="#d9a066" stroke-width="2.8" stroke-linecap="round"/><line x1="109.6" y1="87.5" x2="113.3" y2="101.1" stroke="#d9a066" stroke-width="2.8" stroke-linecap="round"/><rect x="97.8" y="83.8" width="12.4" height="19.8" rx="4.3" fill="#e2574c"/><circle cx="104.0" cy="76.0" r="7.1" fill="#3b2a1a"/><circle cx="104.0" cy="77.6" r="6.2" fill="#d9a066"/><circle cx="101.8" cy="77.2" r="0.8" fill="#222"/><circle cx="106.2" cy="77.2" r="0.8" fill="#222"/><path d="M101.8 80.0Q104.0 82.2 106.2 80.0" fill="none" stroke="#a0522d" stroke-width="0.7" stroke-linecap="round"/><rect x="137.0" y="102.4" width="3.7" height="13.6" rx="1.2" fill="#3b3b5c"/><rect x="143.2" y="102.4" width="3.7" height="13.6" rx="1.2" fill="#3b3b5c"/><line x1="136.4" y1="87.5" x2="132.7" y2="101.1" stroke="#f1c27d" stroke-width="2.8" stroke-linecap="round"/><line x1="147.6" y1="87.5" x2="151.3" y2="101.1" stroke="#f1c27d" stroke-width="2.8" stroke-linecap="round"/><rect x="135.8" y="83.8" width="12.4" height="19.8" rx="4.3" fill="#4a90d9"/><circle cx="142.0" cy="76.0" r="7.1" fill="#2a2018"/><circle cx="142.0" cy="77.6" r="6.2" fill="#f1c27d"/><circle cx="139.8" cy="77.2" r="0.8" fill="#222"/><circle cx="144.2" cy="77.2" r="0.8" fill="#222"/><path d="M139.8 80.0Q142.0 82.2 144.2 80.0" fill="none" stroke="#a0522d" stroke-width="0.7" stroke-linecap="round"/><rect x="175.0" y="102.4" width="3.7" height="13.6" rx="1.2" fill="#3b3b5c"/><rect x="181.2" y="102.4" width="3.7" height="13.6" rx="1.2" fill="#3b3b5c"/><line x1="174.4" y1="87.5" x2="170.7" y2="101.1" stroke="#e0ac69" stroke-width="2.8" stroke-linecap="round"/><line x1="185.6" y1="87.5" x2="189.3" y2="101.1" stroke="#e0ac69" stroke-width="2.8" stroke-linecap="round"/><rect x="173.8" y="83.8" width="12.4" height="19.8" rx="4.3" fill="#ffb703"/><circle cx="180.0" cy="76.0" r="7.1" fill="#3b2a1a"/><circle cx="180.0" cy="77.6" r="6.2" fill="#e0ac69"/><circle cx="177.8" cy="77.2" r="0.8" fill="#222"/><circle cx="182.2" cy="77.2" r="0.8" fill="#222"/><path d="M177.8 80.0Q180.0 82.2 182.2 80.0" fill="none" stroke="#a0522d" stroke-width="0.7" stroke-linecap="round"/><rect x="213.0" y="102.4" width="3.7" height="13.6" rx="1.2" fill="#3b3b5c"/><rect x="219.2" y="102.4" width="3.7" height="13.6" rx="1.2" fill="#3b3b5c"/><line x1="212.4" y1="87.5" x2="208.7" y2="101.1" stroke="#f1c27d" stroke-width="2.8" stroke-linecap="round"/><line x1="223.6" y1="87.5" x2="227.3" y2="101.1" stroke="#f1c27d" stroke-width="2.8" stroke-linecap="round"/><rect x="211.8" y="83.8" width="12.4" height="19.8" rx="4.3" fill="#8e6bbf"/><circle cx="218.0" cy="76.0" r="7.1" fill="#2a2018"/><circle cx="218.0" cy="77.6" r="6.2" fill="#f1c27d"/><circle cx="215.8" cy="77.2" r="0.8" fill="#222"/><circle cx="220.2" cy="77.2" r="0.8" fill="#222"/><path d="M215.8 80.0Q218.0 82.2 220.2 80.0" fill="none" stroke="#a0522d" stroke-width="0.7" stroke-linecap="round"/><rect x="251.0" y="102.4" width="3.7" height="13.6" rx="1.2" fill="#3b3b5c"/><rect x="257.2" y="102.4" width="3.7" height="13.6" rx="1.2" fill="#3b3b5c"/><line x1="250.4" y1="87.5" x2="246.7" y2="101.1" stroke="#d9a066" stroke-width="2.8" stroke-linecap="round"/><line x1="261.6" y1="87.5" x2="265.3" y2="101.1" stroke="#d9a066" stroke-width="2.8" stroke-linecap="round"/><rect x="249.8" y="83.8" width="12.4" height="19.8" rx="4.3" fill="#e0567a"/><circle cx="256.0" cy="76.0" r="7.1" fill="#3b2a1a"/><circle cx="256.0" cy="77.6" r="6.2" fill="#d9a066"/><circle cx="253.8" cy="77.2" r="0.8" fill="#222"/><circle cx="258.2" cy="77.2" r="0.8" fill="#222"/><path d="M253.8 80.0Q256.0 82.2 258.2 80.0" fill="none" stroke="#a0522d" stroke-width="0.7" stroke-linecap="round"/><rect x="289.0" y="102.4" width="3.7" height="13.6" rx="1.2" fill="#3b3b5c"/><rect x="295.2" y="102.4" width="3.7" height="13.6" rx="1.2" fill="#3b3b5c"/><line x1="288.4" y1="87.5" x2="284.7" y2="101.1" stroke="#f1c27d" stroke-width="2.8" stroke-linecap="round"/><line x1="299.6" y1="87.5" x2="303.3" y2="101.1" stroke="#f1c27d" stroke-width="2.8" stroke-linecap="round"/><rect x="287.8" y="83.8" width="12.4" height="19.8" rx="4.3" fill="#2e8bc0"/><circle cx="294.0" cy="76.0" r="7.1" fill="#2a2018"/><circle cx="294.0" cy="77.6" r="6.2" fill="#f1c27d"/><circle cx="291.8" cy="77.2" r="0.8" fill="#222"/><circle cx="296.2" cy="77.2" r="0.8" fill="#222"/><path d="M291.8 80.0Q294.0 82.2 296.2 80.0" fill="none" stroke="#a0522d" stroke-width="0.7" stroke-linecap="round"/></svg>`,
+  repair: `<svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A man fixing a bicycle with a wrench next to a toolbox"><rect width="320" height="200" rx="14" fill="#e8f0ff"/><rect y="168" width="320" height="32" fill="#cfd8e3"/><g stroke="#2d6bb0" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="150" cy="140" r="26"/><circle cx="244" cy="140" r="26"/><path d="M150 140L186 98H226L244 140M186 98L204 140H150M204 140L224 98M180 90H198M220 90V80H236"/></g><g stroke="#2d6bb0" stroke-width="2" opacity=".5"><path d="M150 114V166M124 140H176M244 114V166M218 140H270"/></g><g transform="translate(30 150)"><rect width="56" height="30" rx="4" fill="#e2574c" stroke="#b73b32" stroke-width="2.5"/><rect x="18" y="-8" width="20" height="10" rx="3" fill="none" stroke="#b73b32" stroke-width="3"/><rect x="0" y="12" width="56" height="4" fill="#b73b32"/></g><rect x="90.8" y="152.7" width="6.9" height="25.3" rx="2.3" fill="#3b3b5c"/><rect x="102.3" y="152.7" width="6.9" height="25.3" rx="2.3" fill="#3b3b5c"/><line x1="89.7" y1="125.1" x2="82.8" y2="150.4" stroke="#f1c27d" stroke-width="5.2" stroke-linecap="round"/><line x1="110.3" y1="125.1" x2="127.6" y2="132.0" stroke="#f1c27d" stroke-width="5.2" stroke-linecap="round"/><rect x="88.5" y="118.2" width="23.0" height="36.8" rx="8.0" fill="#e08a00"/><circle cx="100.0" cy="103.8" r="13.2" fill="#3b2a1a"/><circle cx="100.0" cy="106.7" r="11.5" fill="#f1c27d"/><circle cx="95.9" cy="106.1" r="1.5" fill="#222"/><circle cx="104.1" cy="106.1" r="1.5" fill="#222"/><path d="M96.0 111.3Q100.0 115.3 104.0 111.3" fill="none" stroke="#a0522d" stroke-width="1.4" stroke-linecap="round"/><g transform="translate(124 112) rotate(30)"><rect width="46" height="6" rx="3" fill="#9aa0ad" stroke="#6d7380" stroke-width="1.5"/><circle cx="48" cy="3" r="7" fill="none" stroke="#6d7380" stroke-width="4"/></g><polygon points="148.0,84.0 150.1,89.1 155.6,89.5 151.4,93.1 152.7,98.5 148.0,95.6 143.3,98.5 144.6,93.1 140.4,89.5 145.9,89.1" fill="#fff3a8" stroke="#e2a600" stroke-width="2"/></svg>`,
+  stumble: `<svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A child tripping over a stone and almost falling, with dust and motion lines"><rect width="320" height="200" rx="14" fill="#d6ecff"/><rect y="150" width="320" height="50" fill="#8fd18a"/><path d="M0 168Q120 150 320 170V200H0Z" fill="#d2a86a" opacity=".0"/><g transform="translate(150 170)"><ellipse rx="22" ry="14" fill="#9aa0ad" stroke="#6d7380" stroke-width="3"/></g><g transform="rotate(22 120 170)"><rect x="109.6" y="147.4" width="7.8" height="28.6" rx="2.6" fill="#3b3b5c"/><rect x="122.6" y="147.4" width="7.8" height="28.6" rx="2.6" fill="#3b3b5c"/><line x1="108.3" y1="116.2" x2="88.8" y2="124.0" stroke="#f1c27d" stroke-width="5.9" stroke-linecap="round"/><line x1="131.7" y1="116.2" x2="151.2" y2="124.0" stroke="#f1c27d" stroke-width="5.9" stroke-linecap="round"/><rect x="107.0" y="108.4" width="26.0" height="41.6" rx="9.1" fill="#2e9e5b"/><circle cx="120.0" cy="92.1" r="14.9" fill="#3b2a1a"/><circle cx="120.0" cy="95.4" r="13.0" fill="#f1c27d"/><circle cx="115.3" cy="94.7" r="1.7" fill="#222"/><circle cx="124.7" cy="94.7" r="1.7" fill="#222"/><path d="M115.5 100.6Q120.0 105.1 124.5 100.6" fill="none" stroke="#a0522d" stroke-width="1.6" stroke-linecap="round"/></g><g stroke="#6d7380" stroke-width="3" stroke-linecap="round"><path d="M56 110H86M50 128H84M58 146H88"/></g><g fill="#d2a86a" opacity=".8"><circle cx="178" cy="176" r="5"/><circle cx="192" cy="168" r="4"/><circle cx="204" cy="176" r="3.5"/></g><polygon points="232.0,61.0 234.4,66.7 240.6,67.2 235.9,71.3 237.3,77.3 232.0,74.0 226.7,77.3 228.1,71.3 223.4,67.2 229.6,66.7" fill="#fff3a8" stroke="#e2a600" stroke-width="2"/><polygon points="256.0,90.0 257.6,93.8 261.7,94.1 258.6,96.8 259.5,100.9 256.0,98.7 252.5,100.9 253.4,96.8 250.3,94.1 254.4,93.8" fill="#fff3a8" stroke="#e2a600" stroke-width="2"/></svg>`,
+  referee: `<svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A referee in a black and white striped shirt blowing a whistle and raising a yellow card on a football field"><rect width="320" height="200" rx="14" fill="#cfeaff"/><rect y="120" width="320" height="80" fill="#7fcf7a"/><g stroke="#fff" stroke-width="4" fill="none"><circle cx="260" cy="156" r="30"/><path d="M0 130H110" opacity=".0"/></g><rect x="63.6" y="166.4" width="4.8" height="17.6" rx="1.6" fill="#8c2a22"/><rect x="71.6" y="166.4" width="4.8" height="17.6" rx="1.6" fill="#8c2a22"/><line x1="62.8" y1="147.2" x2="58.0" y2="164.8" stroke="#f1c27d" stroke-width="3.6" stroke-linecap="round"/><line x1="77.2" y1="147.2" x2="82.0" y2="164.8" stroke="#f1c27d" stroke-width="3.6" stroke-linecap="round"/><rect x="62.0" y="142.4" width="16.0" height="25.6" rx="5.6" fill="#e2574c"/><circle cx="70.0" cy="132.4" r="9.2" fill="#3b2a1a"/><circle cx="70.0" cy="134.4" r="8.0" fill="#f1c27d"/><circle cx="67.1" cy="134.0" r="1.0" fill="#222"/><circle cx="72.9" cy="134.0" r="1.0" fill="#222"/><path d="M67.2 137.6Q70.0 140.4 72.8 137.6" fill="none" stroke="#a0522d" stroke-width="1.0" stroke-linecap="round"/><rect x="255.6" y="166.4" width="4.8" height="17.6" rx="1.6" fill="#1f3f7a"/><rect x="263.6" y="166.4" width="4.8" height="17.6" rx="1.6" fill="#1f3f7a"/><line x1="254.8" y1="147.2" x2="250.0" y2="164.8" stroke="#f1c27d" stroke-width="3.6" stroke-linecap="round"/><line x1="269.2" y1="147.2" x2="274.0" y2="164.8" stroke="#f1c27d" stroke-width="3.6" stroke-linecap="round"/><rect x="254.0" y="142.4" width="16.0" height="25.6" rx="5.6" fill="#2e6fd4"/><circle cx="262.0" cy="132.4" r="9.2" fill="#2a2018"/><circle cx="262.0" cy="134.4" r="8.0" fill="#f1c27d"/><circle cx="259.1" cy="134.0" r="1.0" fill="#222"/><circle cx="264.9" cy="134.0" r="1.0" fill="#222"/><path d="M259.2 137.6Q262.0 140.4 264.8 137.6" fill="none" stroke="#a0522d" stroke-width="1.0" stroke-linecap="round"/><rect x="147.6" y="155.9" width="9.3" height="34.1" rx="3.1" fill="#222"/><rect x="163.1" y="155.9" width="9.3" height="34.1" rx="3.1" fill="#222"/><line x1="146.1" y1="118.7" x2="122.8" y2="128.0" stroke="#f1c27d" stroke-width="7.0" stroke-linecap="round"/><line x1="173.9" y1="118.7" x2="186.3" y2="93.9" stroke="#f1c27d" stroke-width="7.0" stroke-linecap="round"/><rect x="144.5" y="109.4" width="31.0" height="49.6" rx="10.8" fill="#222"/><circle cx="160.0" cy="90.0" r="17.8" fill="#3b2a1a"/><circle cx="160.0" cy="93.9" r="15.5" fill="#f1c27d"/><circle cx="154.4" cy="93.1" r="2.0" fill="#222"/><circle cx="165.6" cy="93.1" r="2.0" fill="#222"/><path d="M154.6 100.1Q160.0 105.5 165.4 100.1" fill="none" stroke="#a0522d" stroke-width="1.9" stroke-linecap="round"/><g fill="#fff"><rect x="148" y="146" width="24" height="5"/><rect x="148" y="158" width="24" height="5"/><rect x="148" y="170" width="24" height="5"/></g><rect x="188" y="62" width="18" height="26" rx="3" fill="#ffd54a" stroke="#e2a600" stroke-width="2.5"/><g transform="translate(160 92)"><circle r="5" fill="#9aa0ad" stroke="#555" stroke-width="2"/></g></svg>`,
+  instrument: `<svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A guitar, a drum and a flute, three musical instruments"><rect width="320" height="200" rx="14" fill="#fbe7f1"/><rect y="164" width="320" height="36" fill="#e8c8a0"/><g transform="rotate(-18 96 100)"><ellipse cx="96" cy="136" rx="40" ry="34" fill="#c9783c" stroke="#8c4f20" stroke-width="3"/><ellipse cx="96" cy="136" rx="12" ry="12" fill="#3b2a1a"/><rect x="88" y="30" width="16" height="78" fill="#6b4423"/><rect x="84" y="12" width="24" height="22" rx="4" fill="#3b2a1a"/><g stroke="#ddd" stroke-width="1.4"><path d="M92 36V150M96 36V150M100 36V150"/></g></g><g transform="translate(212 118)"><ellipse cx="0" cy="0" rx="42" ry="14" fill="#f5e6c8" stroke="#8c4f20" stroke-width="3"/><path d="M-42 0V40Q0 58 42 40V0" fill="#e2574c" stroke="#8c4f20" stroke-width="3"/><path d="M-30 10L-8 46M-8 8L12 50M12 8L32 46M30 10L40 36" stroke="#f5e6c8" stroke-width="2.5" fill="none"/></g><g transform="rotate(-20 250 54) translate(188 44)"><rect width="110" height="12" rx="6" fill="#8a909c" stroke="#555" stroke-width="2"/><g fill="#333"><circle cx="30" cy="6" r="2.4"/><circle cx="50" cy="6" r="2.4"/><circle cx="70" cy="6" r="2.4"/><circle cx="90" cy="6" r="2.4"/></g></g><g fill="#8e6bbf" font-family="Arial, sans-serif" font-weight="700"><text x="170" y="40" font-size="20">♪</text><text x="140" y="24" font-size="16">♫</text></g></svg>`,
+  endangered: `<svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A panda next to a red warning sign, showing very few are left"><rect width="320" height="200" rx="14" fill="#e6f4e8"/><g stroke="#4fa64a" stroke-width="7" stroke-linecap="round"><path d="M240 176V54M262 176V74"/></g><g stroke="#2f7d3a" stroke-width="2" stroke-linecap="round"><path d="M234 120h12M234 84h12M256 140h12M256 102h12"/></g><path d="M244 70Q270 56 282 62Q268 74 244 70ZM246 104Q226 92 214 98Q228 110 246 104ZM266 90Q290 80 300 86Q286 98 266 90Z" fill="#6fcf6a"/><ellipse cx="136" cy="168" rx="17" ry="12" fill="#222"/><ellipse cx="186" cy="168" rx="17" ry="12" fill="#222"/><ellipse cx="160" cy="136" rx="43" ry="38" fill="#fff" stroke="#dcdcdc" stroke-width="2"/><ellipse cx="121" cy="130" rx="12" ry="23" transform="rotate(14 121 130)" fill="#222"/><ellipse cx="199" cy="130" rx="12" ry="23" transform="rotate(-14 199 130)" fill="#222"/><circle cx="134" cy="48" r="12" fill="#222"/><circle cx="186" cy="48" r="12" fill="#222"/><circle cx="160" cy="72" r="31" fill="#fff" stroke="#dcdcdc" stroke-width="2"/><ellipse cx="147" cy="70" rx="7.5" ry="10.5" transform="rotate(22 147 70)" fill="#222"/><ellipse cx="173" cy="70" rx="7.5" ry="10.5" transform="rotate(-22 173 70)" fill="#222"/><circle cx="148" cy="68" r="2.6" fill="#fff"/><circle cx="172" cy="68" r="2.6" fill="#fff"/><ellipse cx="160" cy="82" rx="5.5" ry="4" fill="#222"/><path d="M152 89Q160 96 168 89" fill="none" stroke="#222" stroke-width="2" stroke-linecap="round"/><polygon points="54,22 90,86 18,86" fill="#fff" stroke="#d9382c" stroke-width="7" stroke-linejoin="round"/><rect x="51" y="42" width="6" height="22" rx="3" fill="#d9382c"/><circle cx="54" cy="74" r="3.8" fill="#d9382c"/></svg>`
+};
+
+/* Session 1-4 content (Sections 1-4 of the word list). Session 5 = review of all 40 words (no new teaching).
+   def, example : child-friendly meaning and example sentence. Shown to BOTH conditions in the introduction.
+   cue          : short meaning hint shown on the typed question (both conditions, if PRODUCTIVE_CUE is on).
+   distractors  : optional list of wrong options for the picture question. If left out, three other words from the session are picked at random.
+   ling         : two example sentences used ONLY as the linguistic scaffold (1st error, repeated error on the same word).
+                  They must differ from "example". AI-generated drafts: teachers check them before use. */
+const WORDS_S1 = [
+  {id:"habitat", word:"habitat", pos:"noun", pic:SVG.habitat,
+   def:"The natural home of an animal or plant.",
+   example:"A forest is a habitat for many animals.",
+   cue:"It is the natural home of animals and plants.",
+   ling:["A pond is a good habitat for frogs, fish and ducks.",
+         "The ocean is the habitat of whales and many other sea animals."]},
+  {id:"bargain", word:"bargain", pos:"noun", pic:SVG.bargain,
+   def:"A good deal or an agreement about a price.",
+   example:"My mother found a bargain at the market.",
+   cue:"Something you buy for less money than usual.",
+   ling:["I bought a nice bag at the market, and it was a bargain.",
+         "These shoes were a bargain because they cost very little."]},
+  {id:"destination", word:"destination", pos:"noun", pic:SVG.destination,
+   def:"The place someone is going to.",
+   example:"Pokhara is our holiday destination.",
+   cue:"The place that you are travelling to.",
+   ling:["The bus stopped, and we reached our destination.",
+         "Our destination is the zoo, and we will get there at noon."]},
+  {id:"invent", word:"invent", pos:"verb", pic:SVG.invent,
+   def:"To create something new.",
+   example:"People invent machines to solve problems.",
+   cue:"To make something new for the first time.",
+   ling:["Scientists invent new machines to help people.",
+         "He wants to invent a robot that cleans the house."]},
+  {id:"adventure", word:"adventure", pos:"noun", pic:SVG.adventure,
+   def:"An exciting experience or activity.",
+   example:"Our forest trip was an adventure.",
+   cue:"An exciting trip or activity.",
+   ling:["Climbing the hill with my friends was a great adventure.",
+         "The boys went on an adventure in the jungle."]},
+  {id:"equipment", word:"equipment", pos:"noun", pic:SVG.equipment,
+   def:"Things needed for an activity.",
+   example:"We need sports equipment to play football.",
+   cue:"The things you need to play a sport or do a job.",
+   ling:["The coach keeps all the cricket equipment in a big bag.",
+         "The doctor has special equipment in her room."]},
+  {id:"generation", word:"generation", pos:"noun", pic:SVG.generation,
+   def:"People born around the same period.",
+   example:"My grandparents belong to an older generation.",
+   cue:"All the people in a family who are about the same age.",
+   ling:["I am the youngest generation in my family.",
+         "My parents are one generation older than I am."]},
+  {id:"perform", word:"perform", pos:"verb", pic:SVG.perform,
+   def:"To act, sing, dance, or play before others.",
+   example:"The children perform a dance.",
+   cue:"To dance, sing or act in front of people.",
+   ling:["The girls will perform a song on stage.",
+         "Actors perform a play in front of many people."]},
+  {id:"migrate", word:"migrate", pos:"verb", pic:SVG.migrate,
+   def:"To move from one place to another, often at a particular time of year.",
+   example:"Some birds migrate to warmer places.",
+   cue:"Birds do this when they fly to a warmer place for the winter.",
+   ling:["Every year, the ducks migrate to a warmer lake for the winter.",
+         "Many birds migrate south when the weather turns cold."]},
+  {id:"afford", word:"afford", pos:"verb", pic:SVG.afford,
+   def:"To have enough money to buy something.",
+   example:"I cannot afford that expensive toy.",
+   cue:"You need to have enough money before you can buy it.",
+   ling:["My brother wants a new bicycle, but he cannot afford it.",
+         "We can afford to buy fruit because we saved some money."]}
+];
+
+const WORDS_S2 = [
+  {id:"landmark", word:"landmark", pos:"noun", pic:SVG.landmark,
+   def:"A famous or easily recognized place.",
+   example:"The temple is a famous landmark.",
+   cue:"A famous place that many visitors come to see.",
+   ling:["The tall tower is a landmark, so you can see it from far away.",
+         "Swayambhu is a landmark in Kathmandu, and many tourists visit it."]},
+  {id:"experiment", word:"experiment", pos:"noun", pic:SVG.experiment,
+   def:"A test to learn how something works.",
+   example:"We did an experiment with water.",
+   cue:"A test that scientists do to learn something.",
+   ling:["In the experiment, we put a seed in soil and watched it grow.",
+         "The teacher did an experiment to show how ice melts."]},
+  {id:"memorable", word:"memorable", pos:"adjective", pic:SVG.memorable,
+   def:"Worth remembering.",
+   example:"It was a memorable birthday party.",
+   cue:"Something so good that you will not forget it.",
+   ling:["Our trip to the zoo was memorable, and I will never forget it.",
+         "She gave me a memorable gift, and I still keep it."]},
+  {id:"opponent", word:"opponent", pos:"noun", pic:SVG.opponent,
+   def:"A person or team playing against you.",
+   example:"Our opponent scored a goal.",
+   cue:"The person or team that plays against you.",
+   ling:["In the race, my opponent ran very fast.",
+         "Our team is playing against a strong opponent today."]},
+  {id:"responsibility", word:"responsibility", pos:"noun", pic:SVG.responsibility,
+   def:"Something you are expected to take care of.",
+   example:"Cleaning my room is my responsibility.",
+   cue:"A job that you must do.",
+   ling:["Feeding the dog is my responsibility.",
+         "It is your responsibility to bring your books to school."]},
+  {id:"decorate", word:"decorate", pos:"verb", pic:SVG.decorate,
+   def:"To make something look more attractive.",
+   example:"We decorate the classroom.",
+   cue:"To make a place look pretty with colorful things.",
+   ling:["We will decorate the room with balloons and flowers.",
+         "She likes to decorate the cake with fruit."]},
+  {id:"predator", word:"predator", pos:"noun", pic:SVG.predator,
+   def:"An animal that hunts other animals.",
+   example:"A tiger is a predator.",
+   cue:"It is an animal that hunts other animals.",
+   ling:["A lion is a predator because it hunts zebras and deer.",
+         "A cat is a predator, and it hunts mice."]},
+  {id:"receipt", word:"receipt", pos:"noun", pic:SVG.receipt,
+   def:"A paper showing what you bought and paid.",
+   example:"The shopkeeper gave me a receipt.",
+   cue:"A small paper that shows what you bought and how much you paid.",
+   ling:["Keep the receipt in case you need to bring the toy back.",
+         "The receipt shows that I paid for two books and a pen."]},
+  {id:"explore", word:"explore", pos:"verb", pic:SVG.explore,
+   def:"To visit or examine a place to learn about it.",
+   example:"We explored the old city.",
+   cue:"To walk around a new place to find out about it.",
+   ling:["We want to explore the cave with a torch.",
+         "The children explore the forest with their teacher."]},
+  {id:"device", word:"device", pos:"noun", pic:SVG.device,
+   def:"A tool or machine made for a purpose.",
+   example:"A mobile phone is an electronic device.",
+   cue:"A small machine, like a phone or a tablet.",
+   ling:["This small device can tell the time and wake me up.",
+         "My father uses a device to check the weather."]}
+];
+
+const WORDS_S3 = [
+  {id:"disappointed", word:"disappointed", pos:"adjective", pic:SVG.disappointed,
+   def:"Sad because something did not happen as hoped.",
+   example:"She was disappointed when the game ended.",
+   cue:"The feeling when something you wanted did not happen.",
+   ling:["I was disappointed when it rained, because we could not play outside.",
+         "He felt disappointed because he lost his favorite pen."]},
+  {id:"exhausted", word:"exhausted", pos:"adjective", pic:SVG.exhausted,
+   def:"Extremely tired.",
+   example:"I was exhausted after running.",
+   cue:"Very, very tired.",
+   ling:["The farmer was exhausted after working in the field all day.",
+         "After the long walk, the children were exhausted and went to sleep."]},
+  {id:"elderly", word:"elderly", pos:"adjective", pic:SVG.elderly,
+   def:"Old in age.",
+   example:"We should help elderly people.",
+   cue:"A kind word for a person who is very old.",
+   ling:["The elderly man walks slowly with a stick.",
+         "We help our elderly neighbor carry her bags."]},
+  {id:"sketch", word:"sketch", pos:"noun", pic:SVG.sketch,
+   def:"A simple drawing.",
+   example:"He made a sketch of a mountain.",
+   cue:"A quick drawing made with a pencil.",
+   ling:["She made a quick sketch of the cat with her pencil.",
+         "Draw a sketch of your house in your notebook."]},
+  {id:"camouflage", word:"camouflage", pos:"noun", pic:SVG.camouflage,
+   def:"Colors or patterns that help an animal hide.",
+   example:"The insect uses camouflage to hide on a leaf.",
+   cue:"Colors that help an animal hide.",
+   ling:["The green frog uses camouflage to hide in the grass.",
+         "The stripes on a tiger are camouflage in tall grass."]},
+  {id:"vendor", word:"vendor", pos:"noun", pic:SVG.vendor,
+   def:"A person who sells things.",
+   example:"A fruit vendor sells oranges.",
+   cue:"A person who sells things in a market or on the street.",
+   ling:["The vendor put the apples in a big basket.",
+         "A street vendor sells hot corn near our school."]},
+  {id:"ancient", word:"ancient", pos:"adjective", pic:SVG.ancient,
+   def:"Very old; from a long time ago.",
+   example:"We visited an ancient temple.",
+   cue:"Very, very old, from a long time ago.",
+   ling:["The ancient castle was built many hundreds of years ago.",
+         "Scientists found an ancient coin under the ground."]},
+  {id:"operate", word:"operate", pos:"verb", pic:SVG.operate,
+   def:"To use or control a machine.",
+   example:"She learned to operate the computer.",
+   cue:"To use a machine and make it work.",
+   ling:["The driver knows how to operate the big machine.",
+         "My teacher shows us how to operate the printer."]},
+  {id:"rescue", word:"rescue", pos:"verb", pic:SVG.rescue,
+   def:"To save someone from danger.",
+   example:"The firefighters rescued the child.",
+   cue:"To save someone who is in danger.",
+   ling:["The brave man will rescue the cat from the tall tree.",
+         "The boat came to rescue the people from the flood."]},
+  {id:"victory", word:"victory", pos:"noun", pic:SVG.victory,
+   def:"Winning a game or competition.",
+   example:"The team celebrated its victory.",
+   cue:"The happy result when you win.",
+   ling:["Our school won the match, and the whole class cheered for the victory.",
+         "The team was proud of its victory in the final."]}
+];
+
+const WORDS_S4 = [
+  {id:"relative", word:"relative", pos:"noun", pic:SVG.relative,
+   def:"A person in your family.",
+   example:"My aunt is my relative.",
+   cue:"A person who is part of your family.",
+   ling:["My cousin is a relative, and she lives in Kathmandu.",
+         "An uncle or an aunt is a relative too."]},
+  {id:"weave", word:"weave", pos:"verb", pic:SVG.weave,
+   def:"To make something by crossing threads or strips.",
+   example:"People weave baskets from bamboo.",
+   cue:"To make cloth or a basket by crossing threads or strips.",
+   ling:["My grandmother can weave a warm scarf from wool.",
+         "The women in the village weave colorful mats."]},
+  {id:"hatch", word:"hatch", pos:"verb", pic:SVG.hatch,
+   def:"To come out of an egg.",
+   example:"A baby chick will hatch from its egg.",
+   cue:"A baby bird does this when it comes out of its egg.",
+   ling:["Baby turtles hatch from eggs on the warm sand.",
+         "Soon the eggs in the nest will hatch."]},
+  {id:"weigh", word:"weigh", pos:"verb", pic:SVG.weigh,
+   def:"To measure how heavy something is.",
+   example:"The seller will weigh the potatoes.",
+   cue:"To find out how heavy something is.",
+   ling:["We weigh the bag on a scale to see how heavy it is.",
+         "The doctor will weigh the baby to check her health."]},
+  {id:"crowded", word:"crowded", pos:"adjective", pic:SVG.crowded,
+   def:"Full of many people.",
+   example:"The market was crowded.",
+   cue:"A place with too many people in it.",
+   ling:["The bus was so crowded that I had to stand.",
+         "The park is crowded on Saturday because many families visit."]},
+  {id:"repair", word:"repair", pos:"verb", pic:SVG.repair,
+   def:"To fix something that is broken.",
+   example:"My father will repair the bicycle.",
+   cue:"To mend something so it works again.",
+   ling:["The man will repair the broken chair with a hammer and nails.",
+         "Can you repair my torn bag?"]},
+  {id:"stumble", word:"stumble", pos:"verb", pic:SVG.stumble,
+   def:"To trip or almost fall while walking.",
+   example:"He stumbled over a stone.",
+   cue:"To trip on something and almost fall.",
+   ling:["Be careful, or you will stumble on the steps.",
+         "The boy began to stumble on the rocky path."]},
+  {id:"referee", word:"referee", pos:"noun", pic:SVG.referee,
+   def:"A person who makes sure game rules are followed.",
+   example:"The referee stopped the football match.",
+   cue:"The person with a whistle who watches the game.",
+   ling:["The referee blew the whistle, and the game began.",
+         "The players listen to the referee during the match."]},
+  {id:"instrument", word:"instrument", pos:"noun", pic:SVG.instrument,
+   def:"An object used to make music.",
+   example:"The guitar is a musical instrument.",
+   cue:"Something you play to make music.",
+   ling:["My sister plays a flute, and it is her favorite instrument.",
+         "A drum is an instrument that you hit with sticks."]},
+  {id:"endangered", word:"endangered", pos:"adjective", pic:SVG.endangered,
+   def:"At risk of disappearing forever.",
+   example:"Some wild animals are endangered.",
+   cue:"There are very few of these animals left in the wild.",
+   ling:["The panda is endangered, so people work hard to protect it.",
+         "Endangered animals need our help because there are very few left."]}
+];
+
+/* Short stories shown after the word screens (identical for both conditions). Target words are highlighted and can be tapped to hear them. */
+const PARAGRAPHS_S1 = [
+  {title:"Our Lake Trip", words:["adventure", "destination", "equipment", "habitat", "migrate"],
+   text:"Our class trip to the lake was a big adventure. The lake was our destination, and we carried our camping equipment on our backs. Our teacher showed us the habitat of the water birds. She said that in winter, many of these birds migrate to warmer places."},
+  {title:"Market Day with Grandfather", words:["bargain", "afford", "generation", "invent", "perform"],
+   text:"On Sunday, my grandfather took me to the market. He found a bargain on a warm blanket, because he cannot afford expensive things. He told me that his generation did not have phones, so people had to invent other ways to talk. In the evening, my cousins and I will perform a song for him."}
+];
+
+const PARAGRAPHS_S2 = [
+  {title:"A Day in a New Town", words:["explore", "landmark", "receipt", "decorate", "memorable"],
+   text:"On holiday, we love to explore a new town. This time we found a landmark, a tall clock tower in the middle of the square. At a small shop, I bought some cards, and the shopkeeper gave me a receipt. Back at the hotel, we used the cards to decorate our room. It was a memorable day."},
+  {title:"Science and Sport", words:["experiment", "device", "responsibility", "predator", "opponent"],
+   text:"In science class, we did an experiment with a small device that measures heat. Each child had a responsibility, and mine was to write down the numbers. Later, we watched a short film about a lion, a predator that hunts at night. At break, our team played football against a tough opponent."}
+];
+
+const PARAGRAPHS_S3 = [
+  {title:"The Old Town", words:["sketch", "ancient", "elderly", "vendor", "operate"],
+   text:"In the old town, I made a sketch of an ancient temple. An elderly vendor sold me a cup of tea. He let me watch him operate his small tea stove, and it made the street smell sweet."},
+  {title:"The Big Match", words:["victory", "exhausted", "disappointed", "camouflage", "rescue"],
+   text:"Our team won a great victory, but we were exhausted after the long match. The other team was disappointed because they lost. After the match, we saw a green insect that used camouflage to hide on a leaf. A boy tried to rescue a kitten from a tree nearby."}
+];
+
+const PARAGRAPHS_S4 = [
+  {title:"Village Festival", words:["relative", "weave", "repair", "instrument", "crowded"],
+   text:"My uncle is a relative who lives in a small village. He can weave baskets from bamboo. He can also repair broken things and play a musical instrument. On festival days the village is crowded, and he plays for everyone."},
+  {title:"A Day at the Park", words:["stumble", "referee", "endangered", "hatch", "weigh"],
+   text:"At the park, a boy began to stumble while running, and the referee stopped the game. Later, we watched a nature video about an endangered bird. Its eggs hatch in spring, and scientists weigh each baby to check that it is healthy."}
+];
+
+const REVIEW_SESSION = 5;
+let WORDS = [], PARAGRAPHS = [];
+/* Chooses the words and stories for the session set in CONFIG.SESSION (1-4 = teaching sessions, 5 = review of all 40 words). */
+function activateSession(){
+  const n = CONFIG.SESSION;
+  if(n===REVIEW_SESSION){ WORDS = [].concat(WORDS_S1, WORDS_S2, WORDS_S3, WORDS_S4); PARAGRAPHS = []; }
+  else { WORDS = {1:WORDS_S1, 2:WORDS_S2, 3:WORDS_S3, 4:WORDS_S4}[n] || WORDS_S1; PARAGRAPHS = {1:PARAGRAPHS_S1, 2:PARAGRAPHS_S2, 3:PARAGRAPHS_S3, 4:PARAGRAPHS_S4}[n] || PARAGRAPHS_S1; }
+}
+function isReview(){ return CONFIG.SESSION===REVIEW_SESSION; }
+function expectedItems(sess){ return (+sess===REVIEW_SESSION) ? 40 : 20; }
+
+/* Metacognitive prompts: variant 1 depends on task type; variant 2 is for a repeated error. */
+const META = {
+  receptive:  ["Think about what clues you used to produce your answer. What strategy might be helpful the next time you see this word?",
+               "You have missed this word again. Look at the picture. What part of it, or what word you already know, could help you remember it?"],
+  productive: ["Think about what clues you used to produce your answer. What strategy might be helpful the next time you see this word?",
+               "You have missed this word again. Look at the picture. What part of it, or what word you already know, could help you remember it?"]
+};
+
+const BADGES = {
+  star:   {icon:"⭐", name:"First Star"},
+  learn:  {icon:"🧭", name:"Word Explorer"},
+  half:   {icon:"🏅", name:"Halfway Hero"},
+  speller:{icon:"✏️", name:"Super Speller"},
+  saver:  {icon:"🎒", name:"Nila's Helper"}
+};
+
+/* ---------- 3. HELPERS ---------- */
+const app = document.getElementById("app");
+const DEBUG = /[?&]debug/.test(location.search);
+const LS_KEY = "slr_logs_v1";
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function wordById(id){return WORDS.find(w=>w.id===id);}
+
+/* sound effects (generated in the browser, no audio files needed) */
+let audioCtx=null, muted=false;
+function tone(freq,start,dur,type,vol){
+  if(muted) return;
+  try{
+    audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
+    const o=audioCtx.createOscillator(), g=audioCtx.createGain(), t=audioCtx.currentTime+start;
+    o.type=type||"sine"; o.frequency.value=freq;
+    g.gain.setValueAtTime(vol||0.15,t); g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+    o.connect(g); g.connect(audioCtx.destination); o.start(t); o.stop(t+dur);
+  }catch(e){}
+}
+const sfx = {
+  ok(){tone(523,0,.15);tone(659,.12,.15);tone(784,.24,.25);},
+  no(){tone(260,0,.28,"triangle",.12);},
+  badge(){[523,659,784,1047].forEach((f,i)=>tone(f,i*.1,.2));},
+  click(){tone(440,0,.05);}
+};
+/* spoken word: uses the device's own voice; availability offline varies by device.
+   Replace with pre-recorded audio files for the real study. */
+function speak(w){
+  if(!("speechSynthesis" in window)) return;
+  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(w);u.lang="en-US";u.rate=.85;speechSynthesis.speak(u);}catch(e){}
+}
+
+/* ---------- 4. STATE + LOGGING ---------- */
+let S = null;
+function newState(code, info){
+  return {
+    code, cond:info.cond, section:info.section, runId:Date.now(),
+    queue:[], idx:0, points:0, badges:[], shelf:[],
+    tests:{}, errors:{}, productiveCorrect:0, log:[], learnIdx:0, phase:"learn"
+  };
+}
+const CSV_COLS = ["timestamp","version","learner_code","section","condition","session","item_no","attempt_in_item","task_type","word",
+  "response","correct","test_number_for_word","errors_so_far_on_word","feedback_type","scaffold_type","scaffold_variant",
+  "scaffold_text","scaffold_view_ms","response_time_ms","points_total","settings"];
+function persist(){
+  try{localStorage.setItem(LS_KEY+":"+S.runId, JSON.stringify(S.log));}catch(e){}
+}
+
+/* ---------- progress saving (so a learner can resume after an interruption) ---------- */
+const PROG_PREFIX = "slr_progress_v1:";
+function progKey(code){ return PROG_PREFIX + code + ":s" + CONFIG.SESSION; }
+/* opts.advance: the current item is finished, so resume at the next one.
+   opts.retry: the current item will be shown again as a second attempt. */
+function saveProgress(opts){
+  if(!S) return;
+  opts = opts || {};
+  let idx = S.idx;
+  const q = S.queue.map(it=>({id:it.w.id, type:it.type, no:it.no, opts:it.opts||null, attempt:it.attempt||1}));
+  if(opts.advance) idx = S.idx+1;
+  else if(opts.retry && q[S.idx]) q[S.idx].attempt = 2;
+  const snap = {v:1, code:S.code, cond:S.cond, section:S.section, runId:S.runId, phase:S.phase,
+    learnIdx:S.learnIdx, idx:idx, queue:q, points:S.points, badges:S.badges, shelf:S.shelf,
+    tests:S.tests, errors:S.errors, productiveCorrect:S.productiveCorrect,
+    complete:(S.phase==="play" && idx>=q.length), updated:new Date().toISOString()};
+  try{ localStorage.setItem(progKey(S.code), JSON.stringify(snap)); }catch(e){}
+}
+function loadProgress(code){
+  try{
+    const snap = JSON.parse(localStorage.getItem(progKey(code))||"null");
+    if(!snap || snap.v!==1 || !Array.isArray(snap.queue)) return null;
+    if(!snap.queue.every(q=>wordById(q.id))) return null;   /* word list changed: ignore old progress */
+    if(snap.queue.length!==expectedItems(CONFIG.SESSION)) return null;   /* progress from an older, shorter lesson: ignore */
+    return snap;
+  }catch(e){ return null; }
+}
+function restoreState(snap){
+  const st = newState(snap.code, {cond:snap.cond, section:snap.section});
+  st.runId = snap.runId; st.phase = snap.phase; st.learnIdx = snap.learnIdx; st.idx = snap.idx;
+  st.points = snap.points; st.badges = snap.badges; st.shelf = snap.shelf; st.tests = snap.tests;
+  st.errors = snap.errors; st.productiveCorrect = snap.productiveCorrect;
+  st.queue = snap.queue.map(q=>({w:wordById(q.id), type:q.type, no:q.no, attempt:q.attempt, opts:q.opts||undefined}));
+  try{ st.log = JSON.parse(localStorage.getItem(LS_KEY+":"+snap.runId)||"[]"); }catch(e){ st.log = []; }
+  return st;
+}
+function allProgress(includeDemo){
+  const out = [];
+  try{
+    for(let i=0;i<localStorage.length;i++){
+      const k = localStorage.key(i);
+      if(k && k.indexOf(PROG_PREFIX)===0){
+        let s = null; try{ s = JSON.parse(localStorage.getItem(k)); }catch(e){}
+        if(s && s.code && (includeDemo || s.section!=="DEMO")) out.push({key:k, snap:s});
+      }
+    }
+  }catch(e){}
+  out.sort((a,b)=> a.snap.code < b.snap.code ? -1 : 1);
+  return out;
+}
+function toCSV(rows){
+  const q = v => { v = (v===undefined||v===null) ? "" : String(v); return /[",\n\r]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v; };
+  return "\uFEFF" + [CSV_COLS.join(",")].concat(rows.map(r=>CSV_COLS.map(c=>q(r[c])).join(","))).join("\r\n");
+}
+function download(name, text){
+  const blob = new Blob([text],{type:"text/csv;charset=utf-8"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href=url; a.download=name; document.body.appendChild(a); a.click();
+  setTimeout(()=>{URL.revokeObjectURL(url); a.remove();},500);
+}
+function exportCurrent(){
+  const d=new Date().toISOString().slice(0,10);
+  download(`${S.code}_session${CONFIG.SESSION}_${d}.csv`, toCSV(S.log));
+}
+
+/* ---------- 5. SCREENS ---------- */
+function header(){
+  const cond = DEBUG ? `<span class="pill">${esc(S.cond)}</span>` : "";
+  return `<div class="topbar">
+    <div><span class="pill">⭐ ${S.points}</span> <span class="pill">🏅 ${S.badges.length}</span> ${cond}</div>
+    <button class="btn ghost" id="mute">${muted?"🔇 Sound off":"🔊 Sound on"}</button>
+  </div>`;
+}
+function bindMute(){
+  const m=document.getElementById("mute");
+  if(m) m.onclick=()=>{muted=!muted; m.textContent = muted?"🔇 Sound off":"🔊 Sound on";};
+}
+function mapHTML(){
+  const n = S.queue.length;
+  let s = "";
+  for(let i=0;i<n;i++){ s += `<div class="stone ${i<S.idx?"done":(i===S.idx?"here":"")}"></div>`; }
+  return `<div class="mapwrap card" style="padding:34px 14px 12px">
+    <div class="map">${s}</div>
+    <div class="muted" style="margin-top:6px">Station ${Math.min(S.idx+1,n)} of ${n} &nbsp;•&nbsp; ${S.queue[Math.min(S.idx,n-1)].type==="receptive"?"Find the word":"Write the word"}${isReview()?" (review)":""}</div>
+    <div class="shelf" style="margin-top:8px"><span class="muted">My words:</span>${S.shelf.map(id=>`<span class="tool">${wordById(id).pic}</span>`).join("")}</div>
+  </div>`;
+}
+
+function renderLogin(msg){
+  app.innerHTML = `
+    <div class="card center">
+      <h1>🌿 Word Explorers</h1>
+      <p>Explorer Nila needs your help!<br>Learn new words and collect stars.</p>
+      <p><b>Type your code:</b></p>
+      <input type="text" id="code" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="e.g. A01">
+      <div class="err" id="err">${msg?esc(msg):""}</div>
+      <button class="btn" id="start">Start</button>
+    </div>
+    <div class="center tiny"><a class="link" id="adminLink">Teacher / admin</a> &nbsp;•&nbsp; Session ${CONFIG.SESSION} &nbsp;•&nbsp; ${esc(CONFIG.VERSION)}</div>`;
+  const inp=document.getElementById("code");
+  inp.focus();
+  const go=()=>login(inp.value);
+  document.getElementById("start").onclick=go;
+  inp.onkeydown=e=>{if(e.key==="Enter") go();};
+  document.getElementById("adminLink").onclick=()=>renderAdminGate();
+}
+/* number of first-attempt errors this learner made on each word in the teaching sessions (1-4) saved on this device */
+function priorErrors(code){
+  const out = {};
+  try{
+    for(let i=0;i<localStorage.length;i++){
+      const k = localStorage.key(i);
+      if(k && k.indexOf(LS_KEY+":")===0){
+        let rows = []; try{ rows = JSON.parse(localStorage.getItem(k)||"[]"); }catch(e){}
+        rows.forEach(r=>{ if(r.learner_code===code && +r.session!==REVIEW_SESSION && +r.attempt_in_item===1 && +r.correct===0) out[r.word] = (out[r.word]||0)+1; });
+      }
+    }
+  }catch(e){}
+  return out;
+}
+function login(raw){
+  const code = String(raw||"").trim().toUpperCase();
+  const info = ASSIGNMENTS[code];
+  if(!info){ renderLogin("Code not found. Ask your teacher."); return; }
+  const saved = loadProgress(code);
+  if(saved){
+    if(saved.complete){ renderCompleted(); return; }
+    S = restoreState(saved); sfx.click(); renderWelcomeBack(); return;
+  }
+  S = newState(code, info);
+  /* order of items: Round 1 receptive (shuffled), Round 2 productive (shuffled) */
+  if(isReview()){
+    /* review: each of the 40 words once. Fixed format per word (every second word of each set is typed), random order.
+       A word the learner already missed in Sessions 1-4 (on this device) counts as a repeated error, so a second error gets scaffold variant 2. */
+    const items = [];
+    [WORDS_S1, WORDS_S2, WORDS_S3, WORDS_S4].forEach(set=>set.forEach((w,i)=>items.push({w:w, type:(i%2===0?"receptive":"productive")})));
+    S.queue = shuffle(items).map((it,i)=>Object.assign(it,{no:i+1}));
+    const prior = priorErrors(code);
+    WORDS.forEach(w=>{ if(prior[w.word]) S.errors[w.id] = prior[w.word]; });
+    S.phase = "play"; sfx.click(); renderWelcome(); return;
+  }
+  const r1 = shuffle(WORDS).map(w=>({w,type:"receptive"}));
+  const r2 = shuffle(WORDS).map(w=>({w,type:"productive"}));
+  S.queue = r1.concat(r2).map((it,i)=>Object.assign(it,{no:i+1}));
+  sfx.click();
+  renderWelcome();
+}
+
+function renderWelcome(){
+  app.innerHTML = header() + `<div class="card center">
+    <div class="pic small">${SVG.habitat}</div>
+    <h1>🌿 Welcome, Word Explorer!</h1>
+    <p>${isReview() ? "Hello again! I am Explorer Nila.<br>Today we practise all the words we have learned." : "Hello! I am Explorer Nila.<br>I am collecting new words today."}</p>
+    <div class="how"><div>${isReview() ? "🔁 Remember the words you learned" : "👀 Look and listen to a new word"}</div><div>✏️ Answer the questions</div><div>⭐ Collect stars and badges</div></div>
+    <button class="btn" id="goWelcome">Let's go! ▶</button></div>`;
+  bindMute();
+  document.getElementById("goWelcome").onclick = ()=>{ sfx.click(); if(isReview()) renderItem(); else renderLearn(); };
+}
+
+function renderWelcomeBack(){
+  const n = S.queue.length;
+  const where = (S.phase==="learn" && !isReview()) ? "the words and stories" : "station "+Math.min(S.idx+1,n)+" of "+n;
+  app.innerHTML = header() + `<div class="card center"><h1>👋 Welcome back!</h1>
+    <p>You stopped at ${where}.<br>Let's keep going!</p>
+    <button class="btn" id="resume">Continue ▶</button></div>`;
+  bindMute();
+  document.getElementById("resume").onclick = ()=>{ sfx.click(); if(S.phase==="learn") renderLearn(); else renderItem(); };
+}
+function renderCompleted(){
+  app.innerHTML = `<div class="card center"><h1>✅ All done!</h1>
+    <p>You already finished this game. Great work!<br>Please tell your teacher.</p>
+    <button class="btn" id="okDone">OK</button></div>`;
+  document.getElementById("okDone").onclick = ()=>{ S = null; renderLogin(); };
+}
+
+function hl(sentence, word){
+  return esc(sentence).replace(new RegExp("\\b("+word+"(?:d|ed|s|es)?)\\b","ig"), "<strong>$1</strong>");
+}
+function storyHTML(par){
+  return esc(par.text).replace(new RegExp("\\b("+par.words.join("|")+")\\b","ig"),
+    (m)=>'<span class="tw" data-w="'+m.toLowerCase()+'">'+m+'</span>');
+}
+function learnTotal(){ return WORDS.length*2 + PARAGRAPHS.length; }
+function renderLearn(){
+  saveProgress();
+  const k = S.learnIdx, total = learnTotal(), nw = WORDS.length*2, last = (k===total-1);
+  let inner, speakNow = null;
+  if(k < nw){
+    const w = WORDS[Math.floor(k/2)], meaning = (k%2===1), wn = Math.floor(k/2)+1;
+    if(!meaning){
+      inner = `<div class="muted">Word ${wn} of ${WORDS.length} &nbsp;•&nbsp; Look and listen</div>
+        <div class="pic">${w.pic}</div>
+        <div class="word">${esc(w.word)}</div>
+        <div class="muted">${esc(w.pos)}</div>
+        <button class="btn ghost" id="say" style="margin-top:8px">🔊 Hear the word</button>`;
+      speakNow = w.word;
+    } else {
+      inner = `<div class="muted">Word ${wn} of ${WORDS.length} &nbsp;•&nbsp; What does it mean?</div>
+        <div class="pic small">${w.pic}</div>
+        <div class="word">${esc(w.word)} <button class="btn ghost" id="say" style="padding:4px 12px">🔊</button></div>
+        <div class="defbox"><b>Meaning</b>${hl(w.def,w.word)}</div>
+        <div class="exbox"><b>Example</b>${hl(w.example,w.word)} <button class="btn ghost" id="sayEx" style="padding:2px 10px;font-size:16px">🔊</button></div>`;
+    }
+    var onSay = ()=>speak(w.word), onEx = ()=>speak(w.example);
+  } else {
+    const pi = k-nw, par = PARAGRAPHS[pi];
+    inner = `<div class="muted">Story ${pi+1} of ${PARAGRAPHS.length} &nbsp;•&nbsp; Read and listen</div>
+      <h2>${esc(par.title)}</h2>
+      <div class="story">${storyHTML(par)}</div>
+      <button class="btn ghost" id="say">🔊 Listen to the story</button>
+      <div class="muted" style="margin-top:6px">Tap a blue word to hear it.</div>`;
+    var onSay = ()=>speak(par.text), onEx = null;
+  }
+  app.innerHTML = header() + `<div class="card center">${inner}
+    <div style="margin-top:18px">
+      ${k>0?'<button class="btn ghost" id="back">◀ Back</button> ':""}
+      <button class="btn" id="nextL">${last?"Start the questions!":"Next ▶"}</button>
+    </div></div>`;
+  bindMute();
+  document.getElementById("say").onclick = onSay;
+  const se = document.getElementById("sayEx"); if(se && onEx) se.onclick = onEx;
+  app.querySelectorAll(".tw").forEach(el=>{ el.onclick = ()=>speak(el.getAttribute("data-w")); });
+  const b = document.getElementById("back"); if(b) b.onclick = ()=>{ S.learnIdx--; renderLearn(); };
+  document.getElementById("nextL").onclick = ()=>{
+    sfx.click();
+    if(last){ award("learn"); S.phase = "play"; renderItem(); } else { S.learnIdx++; renderLearn(); }
+  };
+  if(speakNow) speak(speakNow);
+}
+
+function renderItem(){
+  const it = S.queue[S.idx], w = it.w;
+  it.t0 = Date.now(); it.done = false;
+  let body;
+  if(it.type==="receptive"){
+    if(!it.opts){
+      const d = (w.distractors||[]).slice();
+      shuffle(WORDS.filter(x=>x.id!==w.id && d.indexOf(x.word)<0)).forEach(x=>{ if(d.length<3) d.push(x.word); });
+      it.opts = shuffle([w.word].concat(d.slice(0,3)));
+    }
+    body = `<p class="q">Which word goes with this picture?</p>
+      <div class="opts">${it.opts.map(o=>`<button class="opt" data-w="${esc(o)}">${esc(o)}</button>`).join("")}</div>`;
+  } else {
+    const blanks = CONFIG.HINT_LETTER_COUNT ? `<div class="blanks">${w.word.split("").map(()=>"_").join(" ")}</div>` : "";
+    const cue = (CONFIG.PRODUCTIVE_CUE && w.cue) ? `<p class="muted center" style="font-size:19px">Hint: ${esc(w.cue)}</p>` : "";
+    body = `<p class="q">Type the word for this picture.</p>${cue}${blanks}
+      <div class="center"><input type="text" id="ans" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <div style="margin-top:12px"><button class="btn" id="go">Check</button></div></div>`;
+  }
+  const tryLine = (it.attempt===2) ? `<div class="muted center">Second try. You can do it! 💪</div>` : "";
+  app.innerHTML = header() + mapHTML() + `<div class="card">${tryLine}<div class="pic">${w.pic}</div>${body}</div>`;
+  bindMute();
+  if(it.type==="receptive"){
+    app.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{
+      app.querySelectorAll(".opt").forEach(x=>x.disabled=true);
+      submit(b.getAttribute("data-w"));
+    });
+  } else {
+    const a=document.getElementById("ans"); a.focus();
+    const go=()=>{ if(a.value.trim()==="") return; document.getElementById("go").disabled=true; submit(a.value); };
+    document.getElementById("go").onclick=go;
+    a.onkeydown=e=>{ if(e.key==="Enter") go(); };
+  }
+  saveProgress();
+}
+
+function submit(resp){
+  const it = S.queue[S.idx];
+  if(it.done) return; it.done = true;
+  const w = it.w, rt = Date.now()-it.t0;
+  const attempt = it.attempt || 1;
+  const correct = String(resp).trim().toLowerCase() === w.word;
+  const retry = CONFIG.RETRY_BEFORE_REVEAL;
+  const finished = correct || !retry || attempt>=2;
+  if(attempt===1) S.tests[w.id] = (S.tests[w.id]||0)+1;
+
+  /* scaffolding rule: correct -> confirmation only; first incorrect attempt -> ONE
+     condition-specific scaffold (2nd variant if the same word was missed before).
+     With RETRY_BEFORE_REVEAL the answer is shown only after a second error. */
+  let scaf = {type:"none", variant:"", text:""};
+  let fb = correct ? "confirmation" : "corrective";
+  if(!correct && attempt===1){
+    S.errors[w.id] = (S.errors[w.id]||0)+1;
+    /* proposal rule: every error gets one scaffold (variant 1). Only in the review session (5) is a repeated error on a word the learner missed before given the additional, different scaffold (variant 2). */
+    const v = (isReview() && S.errors[w.id]>=2) ? 1 : 0;
+    if(S.cond==="linguistic") scaf = {type:"example_sentence", variant:v+1, text:w.ling[v]};
+    else scaf = {type:"reflection_prompt", variant:v+1, text:META[it.type][v]};
+    if(retry) fb = "try_again";
+  }
+  if(!correct && attempt>=2 && retry && !CONFIG.REVEAL_AFTER_SECOND_ERROR) fb = "move_on";
+  if(finished) S.points += CONFIG.POINTS_COMPLETE + (correct ? (attempt===1 ? CONFIG.POINTS_CORRECT : CONFIG.POINTS_CORRECT_RETRY) : 0);
+
+  const row = {
+    timestamp:new Date().toISOString(), version:CONFIG.VERSION, learner_code:S.code, section:S.section,
+    condition:S.cond, session:CONFIG.SESSION, item_no:it.no, attempt_in_item:attempt, task_type:it.type, word:w.word,
+    response:String(resp).trim(), correct:correct?1:0, test_number_for_word:S.tests[w.id],
+    errors_so_far_on_word:S.errors[w.id]||0, feedback_type:fb,
+    scaffold_type:scaf.type, scaffold_variant:scaf.variant, scaffold_text:scaf.text,
+    scaffold_view_ms:"", response_time_ms:rt, points_total:S.points, settings:settingsTag()
+  };
+  S.log.push(row); persist();
+
+  if(correct){ sfx.ok(); award("star"); } else { sfx.no(); }
+  if(finished){
+    if(it.type==="productive"){
+      if(correct && attempt===1){ S.productiveCorrect++; if(S.productiveCorrect>=Math.min(5,WORDS.length)) award("speller"); }
+      if(S.shelf.indexOf(w.id)<0) S.shelf.push(w.id);
+    }
+    if(it.no===Math.ceil(S.queue.length/2)) award("half");
+  }
+  saveProgress({advance:finished, retry:!finished});
+  renderFeedback(it, correct, scaf, row, fb, finished);
+}
+
+function renderFeedback(it, correct, scaf, row, fb, finished){
+  const w = it.w;
+  const helpBox = scaf.text ? `<div class="help"><b>💡 Help</b>${esc(scaf.text)}</div>` : "";
+  let inner, label = "Continue ▶";
+  if(correct){
+    inner = `<div class="msg-ok">✅ Correct! Well done.</div>`;
+  } else if(fb==="try_again"){
+    inner = `<div class="msg-no">Not quite. Try again!</div>${helpBox}`;
+    label = "Try again ▶";
+  } else if(fb==="move_on"){
+    inner = `<div class="msg-no">Not quite. Let's try the next one!</div>`;
+  } else {
+    inner = `<div class="msg-no">Not quite. This is a <b>${esc(w.word)}</b>.</div>${helpBox}`;
+  }
+  const locked = !correct && !!scaf.text;
+  app.innerHTML = header() + mapHTML() + `<div class="card center">
+      <div class="pic small">${fb==="try_again" ? "" : w.pic}</div>${inner}
+      <div style="margin-top:16px"><button class="btn" id="cont" ${locked?"disabled":""}>${label}</button></div>
+    </div>`;
+  bindMute();
+  const t0 = Date.now();
+  const btn = document.getElementById("cont");
+  let moved = false;
+  const proceed = ()=>{
+    if(moved) return; moved = true;
+    if(scaf.text){ row.scaffold_view_ms = Date.now()-t0; persist(); }
+    if(!finished){ it.attempt = 2; renderItem(); return; }
+    S.idx++;
+    if(S.idx>=S.queue.length) finish(); else renderItem();
+  };
+  btn.onclick = proceed;
+  if(correct){ setTimeout(proceed, 1100); }
+  else if(locked){ setTimeout(()=>{btn.disabled=false;}, CONFIG.SCAFFOLD_MIN_MS); }
+}
+
+function award(id){
+  if(S.badges.indexOf(id)>=0) return;
+  S.badges.push(id); sfx.badge();
+  const t=document.createElement("div");
+  t.className="toast"; t.textContent = `${BADGES[id].icon} New badge: ${BADGES[id].name}!`;
+  document.body.appendChild(t);
+  setTimeout(()=>t.remove(), 2600);
+}
+
+function finish(){
+  award("saver");
+  persist();
+  saveProgress();
+  app.innerHTML = `
+    <div class="card center">
+      <h1>🎉 Great exploring!</h1>
+      <p>${isReview() ? "Explorer Nila practised all "+WORDS.length+" words with your help!" : "Explorer Nila learned "+WORDS.length+" new word"+(WORDS.length===1?"":"s")+" with your help!"}</p>
+      <p><span class="pill">⭐ ${S.points} points</span></p>
+      <div class="badges">${S.badges.map(b=>`<div class="badge">${BADGES[b].icon}<br>${esc(BADGES[b].name)}</div>`).join("")}</div>
+      <div class="shelf" style="justify-content:center;margin-top:14px">${S.shelf.map(id=>`<span class="tool">${wordById(id).pic}</span>`).join("")}</div>
+    </div>
+    <div class="card center tiny">
+      Teacher: the data file was saved to this device's Downloads folder.<br>
+      <button class="btn ghost" id="dl" style="margin-top:8px">Save data file again (CSV)</button>
+      <button class="btn ghost" id="again" style="margin-top:8px">Next learner</button>
+    </div>`;
+  document.getElementById("dl").onclick = exportCurrent;
+  document.getElementById("again").onclick = ()=>{ S=null; renderLogin(); };
+  exportCurrent();
+}
+
+/* ---------- 6. ADMIN (teacher / researcher) ---------- */
+/* PIN-protected screen: manage learner codes, check saved data, export CSV, change settings.
+   Everything is stored in this browser only (localStorage). The PIN is a light barrier
+   against children, not real security. Default PIN: 2468 (change it under Settings). */
+const ADMIN_KEY = "slr_admin_v1";
+const DEFAULT_PIN = "2468";
+const DEFAULT_ASSIGN = JSON.parse(JSON.stringify(ASSIGNMENTS));
+const CONDS = ["linguistic","metacognitive"];
+const SETTING_DEFS = [
+  {key:"SESSION", label:"Session this device runs (1-4 = word sessions, 5 = review). Use the same on all devices on the same day", type:"number", min:1, max:5},
+  {key:"HINT_LETTER_COUNT", label:"Show letter blanks (_ _ _) on typed items", type:"bool"},
+  {key:"PRODUCTIVE_CUE", label:"Show a short meaning hint on typed items", type:"bool"},
+  {key:"SCAFFOLD_MIN_MS", label:"Lock the Continue button after an error (milliseconds)", type:"number", min:0, max:15000},
+  {key:"RETRY_BEFORE_REVEAL", label:"Retry mode: scaffold first, answer later (differs from the proposal)", type:"bool"},
+  {key:"REVEAL_AFTER_SECOND_ERROR", label:"Retry mode only: show the answer after a second error", type:"bool"}
+];
+let ADMIN_TAB = "learners", ADMIN_DEMO = false;
+
+function settingsTag(){
+  return "sess="+CONFIG.SESSION+";hint="+(CONFIG.HINT_LETTER_COUNT?1:0)+";lock="+CONFIG.SCAFFOLD_MIN_MS+
+         ";retry="+(CONFIG.RETRY_BEFORE_REVEAL?1:0)+";reveal2="+(CONFIG.REVEAL_AFTER_SECOND_ERROR?1:0)+";cue="+(CONFIG.PRODUCTIVE_CUE?1:0);
+}
+function stamp(){ return new Date().toISOString().slice(0,10); }
+function adminLoad(){ try{ return JSON.parse(localStorage.getItem(ADMIN_KEY)||"{}") || {}; }catch(e){ return {}; } }
+function adminSave(o){
+  try{ localStorage.setItem(ADMIN_KEY, JSON.stringify(o)); return true; }
+  catch(e){ alert("Could not save on this device (browser storage is blocked)."); return false; }
+}
+function applyAdminStore(){
+  const a = adminLoad();
+  const src = a.assignments ? a.assignments : DEFAULT_ASSIGN;
+  Object.keys(ASSIGNMENTS).forEach(k=>{ delete ASSIGNMENTS[k]; });
+  Object.keys(src).forEach(k=>{ ASSIGNMENTS[k] = src[k]; });
+  ASSIGNMENTS["DEMO-L"] = {cond:"linguistic",    section:"DEMO"};
+  ASSIGNMENTS["DEMO-M"] = {cond:"metacognitive", section:"DEMO"};
+  if(a.settings) SETTING_DEFS.forEach(d=>{ if(d.key in a.settings) CONFIG[d.key] = a.settings[d.key]; });
+  activateSession();
+}
+function normCode(s){ return String(s||"").trim().toUpperCase().replace(/\s+/g,""); }
+function validCode(c){ return /^[A-Z0-9_-]{1,12}$/.test(c); }
+function parseCond(s){
+  s = String(s||"").trim().toLowerCase();
+  if(s==="l" || s.indexOf("ling")===0) return "linguistic";
+  if(s==="m" || s.indexOf("meta")===0) return "metacognitive";
+  return "";
+}
+function userAssignments(){
+  const o = {};
+  Object.keys(ASSIGNMENTS).forEach(k=>{ if(k.indexOf("DEMO-")!==0) o[k] = {cond:ASSIGNMENTS[k].cond, section:ASSIGNMENTS[k].section}; });
+  return o;
+}
+function storeAssignments(o){ const a = adminLoad(); a.assignments = o; if(adminSave(a)) applyAdminStore(); }
+function csvFrom(cols, rows){
+  const q = v => { v = (v===undefined||v===null) ? "" : String(v); return /[",\n\r]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v; };
+  return "﻿" + [cols.join(",")].concat(rows.map(r=>cols.map(c=>q(r[c])).join(","))).join("\r\n");
+}
+
+/* saved data (one localStorage entry per play-through) */
+function collectRuns(){
+  const runs = [];
+  try{
+    for(let i=0;i<localStorage.length;i++){
+      const k = localStorage.key(i);
+      if(k && k.indexOf(LS_KEY+":")===0){
+        let rows = [];
+        try{ rows = JSON.parse(localStorage.getItem(k)||"[]"); }catch(e){}
+        if(rows.length) runs.push({key:k, rows:rows});
+      }
+    }
+  }catch(e){}
+  return runs;
+}
+function hasData(code){ return collectRuns().some(r=>r.rows[0].learner_code===code); }
+function runSummary(includeDemo){
+  const count = {};
+  const list = collectRuns().filter(r=>includeDemo || r.rows[0].section!=="DEMO").map(r=>{
+    const rows = r.rows, f = rows[0];
+    const first = rows.filter(x=>+x.attempt_in_item===1);
+    const ok = first.filter(x=>+x.correct===1).length;
+    const need = first.length - ok;
+    const errors = rows.filter(x=>+x.correct===0).length;
+    const scaf = rows.filter(x=>x.scaffold_type && x.scaffold_type!=="none").length;
+    const key = f.learner_code+"|"+f.session;
+    count[key] = (count[key]||0)+1;
+    return {code:f.learner_code, section:f.section, cond:f.condition, session:f.session,
+            date:String(f.timestamp||"").slice(0,10), items:first.length, expected:expectedItems(f.session),
+            ok:ok, errors:errors, scaf:scaf, fidelity:(scaf===need), key:key};
+  });
+  list.forEach(x=>{ x.repeat = count[x.key]>1; x.complete = x.items>=x.expected; });
+  list.sort((a,b)=> (a.date+a.code) < (b.date+b.code) ? -1 : 1);
+  return list;
+}
+
+/* screens */
+function renderAdminGate(msg){
+  app.innerHTML = `<div class="card center"><h2>🔒 Teacher / admin</h2>
+    <p class="muted">Enter the PIN</p>
+    <input type="password" id="pin" autocomplete="off">
+    <div class="err">${msg?esc(msg):""}</div>
+    <button class="btn" id="pinGo">Open</button> <button class="btn ghost" id="pinBack">Back</button></div>`;
+  const inp = document.getElementById("pin"); inp.focus();
+  const go = ()=>{ if(inp.value === (adminLoad().pin || DEFAULT_PIN)) renderAdmin("learners"); else renderAdminGate("Wrong PIN."); };
+  document.getElementById("pinGo").onclick = go;
+  inp.onkeydown = e=>{ if(e.key==="Enter") go(); };
+  document.getElementById("pinBack").onclick = ()=>renderLogin();
+}
+
+function renderAdmin(tab, note){
+  if(tab) ADMIN_TAB = tab;
+  const tabs = [["learners","👥 Learner codes"],["data","📊 Saved data"],["settings","⚙️ Settings"]];
+  app.innerHTML = `<div class="admin">
+    <div class="topbar"><h2>Teacher / admin</h2><button class="btn ghost" id="exitAdmin">◀ Exit to login</button></div>
+    <div class="tabs">${tabs.map(t=>`<button class="tab ${t[0]===ADMIN_TAB?"on":""}" data-tab="${t[0]}">${t[1]}</button>`).join("")}</div>
+    ${note?`<div class="help" id="adminNote">${esc(note)}</div>`:""}
+    <div id="adminBody"></div></div>`;
+  document.getElementById("exitAdmin").onclick = ()=>renderLogin();
+  app.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>renderAdmin(b.getAttribute("data-tab")));
+  if(ADMIN_TAB==="learners") adminLearners();
+  else if(ADMIN_TAB==="data") adminData();
+  else adminSettings();
+}
+
+function adminLearners(){
+  const body = document.getElementById("adminBody");
+  const A = userAssignments(), codes = Object.keys(A).sort();
+  const secs = {};
+  codes.forEach(c=>{ const s = A[c].section||"-"; secs[s] = secs[s]||{linguistic:0,metacognitive:0}; secs[s][A[c].cond]++; });
+  const bal = Object.keys(secs).sort().map(s=>`<tr><td>${esc(s)}</td><td>${secs[s].linguistic}</td><td>${secs[s].metacognitive}</td><td>${secs[s].linguistic+secs[s].metacognitive}</td></tr>`).join("")
+    || `<tr><td colspan="4" class="muted">No codes yet</td></tr>`;
+  const rows = codes.map(c=>`<tr><td><b>${esc(c)}</b></td><td>${esc(A[c].section||"")}</td>
+    <td><select data-cond="${esc(c)}">${CONDS.map(x=>`<option value="${x}" ${A[c].cond===x?"selected":""}>${x}</option>`).join("")}</select></td>
+    <td><button class="mini" data-del="${esc(c)}" title="Remove">✖</button></td></tr>`).join("")
+    || `<tr><td colspan="4" class="muted">No codes yet. Add some above.</td></tr>`;
+  body.innerHTML = `
+  <div class="card"><h3>Add learner codes</h3>
+    <p class="muted">One per line. Use <b>code</b>, or <b>code,section</b>, or <b>code,section,condition</b> (linguistic / metacognitive).
+    Codes without a condition are assigned randomly, balanced within each section (stratified). Use anonymous codes only, never names.</p>
+    <textarea id="bulk" rows="6" placeholder="A01&#10;A02&#10;B01,B&#10;B02,B,metacognitive"></textarea>
+    <div style="margin:10px 0">Default section: <input class="sm" id="bsec" maxlength="6" value="A" style="width:80px">
+      &nbsp; <select id="bmode"><option value="add">Add to existing codes</option><option value="replace">Replace all codes</option></select></div>
+    <button class="btn" id="bgo">Assign conditions</button>
+  </div>
+  <div class="card"><h3>Balance by section</h3>
+    <div class="tblwrap"><table class="tbl"><thead><tr><th>Section</th><th>Linguistic</th><th>Metacognitive</th><th>Total</th></tr></thead><tbody>${bal}</tbody></table></div>
+  </div>
+  <div class="card"><h3>Codes (${codes.length})</h3>
+    <div class="tblwrap"><table class="tbl"><thead><tr><th>Code</th><th>Section</th><th>Condition</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
+    <p class="muted">DEMO-L and DEMO-M always work for testing and are not counted here.</p>
+    <button class="btn ghost" id="expKey">⬇ Download code list (CSV)</button>
+    <button class="btn ghost" id="resetCodes">Reset to sample codes</button>
+    <div class="warn">The code list links codes to groups. Keep it safe and stored separately from the child-name key. Codes live on this device only, so enter the same list on every device (paste the downloaded CSV above).</div>
+  </div>`;
+
+  document.getElementById("bgo").onclick = ()=>{
+    const defSec = (document.getElementById("bsec").value||"A").trim().toUpperCase().slice(0,6) || "A";
+    const mode = document.getElementById("bmode").value;
+    const lines = document.getElementById("bulk").value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+    if(!lines.length){ renderAdmin("learners","Paste at least one code first."); return; }
+    if(mode==="replace" && Object.keys(userAssignments()).some(hasData) &&
+       !confirm("Some existing codes already have saved data. Replacing the list can break the link between codes and conditions. Continue?")) return;
+    const base = mode==="replace" ? {} : userAssignments();
+    const out = Object.assign({}, base), bad = [], skipped = [], auto = [], seen = {};
+    lines.forEach(line=>{
+      const p = line.split(/[,;\t]/).map(s=>s.trim());
+      const code = normCode(p[0]);
+      let sec = (p[1]||defSec).toUpperCase(), cd = parseCond(p[2]);
+      if(!cd && !p[2] && /^(ling|meta)/i.test(p[1]||"")){ cd = parseCond(p[1]); sec = defSec; }
+      if(!validCode(code)){ if(p[0]) bad.push(p[0]); return; }
+      if(out[code] || seen[code]){ skipped.push(code); return; }
+      seen[code] = 1;
+      if(cd) out[code] = {cond:cd, section:sec}; else auto.push({code:code, sec:sec});
+    });
+    shuffle(auto).forEach(x=>{
+      let l = 0, m = 0;
+      Object.keys(out).forEach(c=>{ if(out[c].section===x.sec){ if(out[c].cond==="linguistic") l++; else m++; } });
+      const cd = l<m ? "linguistic" : (m<l ? "metacognitive" : (Math.random()<0.5 ? "linguistic" : "metacognitive"));
+      out[x.code] = {cond:cd, section:x.sec};
+    });
+    storeAssignments(out);
+    const added = Object.keys(out).length - Object.keys(base).length;
+    renderAdmin("learners", "Added "+added+" code(s)."+
+      (skipped.length?" Skipped (already exist): "+skipped.join(", ")+".":"")+
+      (bad.length?" Not valid (use letters, numbers, - or _; max 12): "+bad.join(", ")+".":""));
+  };
+  body.querySelectorAll("[data-cond]").forEach(sel=>{ sel.onchange = ()=>{
+    const c = sel.getAttribute("data-cond");
+    if(hasData(c) && !confirm("Saved data already exists for "+c+". Changing the condition now would mix conditions in that learner's data. Change anyway?")){ renderAdmin("learners"); return; }
+    const o = userAssignments(); o[c] = {cond:sel.value, section:o[c].section}; storeAssignments(o);
+    renderAdmin("learners","Condition for "+c+" is now "+sel.value+".");
+  }; });
+  body.querySelectorAll("[data-del]").forEach(b=>{ b.onclick = ()=>{
+    const c = b.getAttribute("data-del");
+    if(!confirm("Remove code "+c+"?"+(hasData(c)?" Its saved data stays on the device.":""))) return;
+    const o = userAssignments(); delete o[c]; storeAssignments(o); renderAdmin("learners","Removed "+c+".");
+  }; });
+  document.getElementById("expKey").onclick = ()=>{
+    const o = userAssignments();
+    const rows = Object.keys(o).sort().map(c=>({code:c, section:o[c].section, condition:o[c].cond}));
+    if(!rows.length){ alert("No codes to download."); return; }
+    download("learner_codes_"+stamp()+".csv", csvFrom(["code","section","condition"], rows));
+  };
+  document.getElementById("resetCodes").onclick = ()=>{
+    if(!confirm("Replace the current list with the built-in sample codes (A01-A04, B01-B04)?")) return;
+    const o = {}; Object.keys(DEFAULT_ASSIGN).forEach(k=>{ if(k.indexOf("DEMO-")!==0) o[k] = {cond:DEFAULT_ASSIGN[k].cond, section:DEFAULT_ASSIGN[k].section}; });
+    storeAssignments(o); renderAdmin("learners","Sample codes restored.");
+  };
+}
+
+function progressCardHTML(){
+  const list = allProgress(ADMIN_DEMO);
+  const rows = list.map(x=>{
+    const s = x.snap, n = s.queue.length;
+    const where = s.complete ? "✅ finished" : (s.phase==="learn" ? "word screens "+(s.learnIdx+1)+"/"+learnTotal() : "item "+Math.min(s.idx+1,n)+"/"+n);
+    return `<tr><td><b>${esc(s.code)}</b></td><td>${esc(s.section)}</td><td>${esc(s.cond)}</td><td>${esc(where)}</td>
+      <td>${esc(String(s.updated||"").slice(0,16).replace("T"," "))}</td>
+      <td><button class="mini" data-reset="${esc(x.key)}">Reset</button></td></tr>`;
+  }).join("") || `<tr><td colspan="6" class="muted">No progress saved on this device yet.</td></tr>`;
+  return `<div class="card"><h3>Progress on this device (resume)</h3>
+    <div class="tblwrap"><table class="tbl"><thead><tr><th>Code</th><th>Sec.</th><th>Condition</th><th>Where they are</th><th>Last saved (UTC)</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
+    <p class="muted">Learners resume automatically when they type their code, and a finished learner cannot replay. Reset only if a learner must start again.</p></div>`;
+}
+function adminData(){
+  const body = document.getElementById("adminBody");
+  const list = runSummary(ADMIN_DEMO);
+  const done = {}; list.forEach(x=>{ if(+x.session===CONFIG.SESSION && x.complete) done[x.code] = 1; });
+  const todo = Object.keys(userAssignments()).filter(c=>!done[c]).sort();
+  const learnerCount = Object.keys(list.reduce((o,x)=>{ o[x.code]=1; return o; },{})).length;
+  const rows = list.map(x=>{
+    const flags = [];
+    if(!x.complete) flags.push("incomplete");
+    if(x.repeat) flags.push("repeat run");
+    if(!x.fidelity) flags.push("scaffold mismatch");
+    return `<tr><td><b>${esc(x.code)}</b></td><td>${esc(x.section)}</td><td>${esc(x.cond)}</td><td>${esc(x.session)}</td><td>${esc(x.date)}</td>
+      <td>${x.items}/${x.expected}</td><td>${x.items?Math.round(100*x.ok/x.items):0}%</td><td>${x.errors}</td><td>${x.scaf}</td>
+      <td>${flags.length?"⚠️ "+esc(flags.join(", ")):"✅"}</td></tr>`;
+  }).join("") || `<tr><td colspan="10" class="muted">No saved sessions on this device yet.</td></tr>`;
+  body.innerHTML = `
+  <div class="card"><h3>Saved sessions on this device (${list.length} ${list.length===1?"run":"runs"}, ${learnerCount} ${learnerCount===1?"learner":"learners"})</h3>
+    <label class="row"><input type="checkbox" id="incDemo" ${ADMIN_DEMO?"checked":""}> Include DEMO codes</label>
+    <div class="tblwrap"><table class="tbl"><thead><tr><th>Code</th><th>Sec.</th><th>Condition</th><th>Sess.</th><th>Date</th><th>Items</th><th>Correct 1st try</th><th>Errors</th><th>Scaffolds</th><th>Check</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <p class="muted">Check: the number of scaffolds shown should equal the number of first-attempt errors (the fidelity check for RQ2). Data is stored in this browser only, so export after every session.</p>
+  </div>
+  ${progressCardHTML()}
+  <div class="card"><h3>Not yet completed (Session ${CONFIG.SESSION}) on this device</h3>
+    <p>${todo.length?esc(todo.join(", ")):"Everyone with a code has completed it."}</p></div>
+  <div class="card"><h3>Export</h3>
+    <button class="btn" id="expItems">⬇ All item-level data (CSV)</button>
+    <button class="btn ghost" id="expSum">⬇ Session summary (CSV)</button>
+    <div class="warn" style="margin-top:14px"><b>Danger zone.</b> Export first.<br>
+      <button class="btn ghost" id="delAll" style="margin-top:8px">🗑 Delete all saved data on this device</button></div>
+  </div>`;
+  document.getElementById("incDemo").onchange = e=>{ ADMIN_DEMO = e.target.checked; adminData(); };
+  body.querySelectorAll("[data-reset]").forEach(b=>{ b.onclick = ()=>{
+    const k = b.getAttribute("data-reset");
+    if(!confirm("Reset this learner's progress? They will start again from the beginning. Their earlier data stays, and the new run will be flagged as a repeat run.")) return;
+    try{ localStorage.removeItem(k); }catch(e){}
+    renderAdmin("data","Progress reset.");
+  }; });
+  document.getElementById("expItems").onclick = ()=>{
+    const out = [];
+    collectRuns().forEach(r=>{ if(ADMIN_DEMO || r.rows[0].section!=="DEMO") r.rows.forEach(x=>out.push(x)); });
+    if(!out.length){ alert("No saved data to export."); return; }
+    out.sort((a,b)=> String(a.timestamp) < String(b.timestamp) ? -1 : 1);
+    download("ALL_item_data_"+stamp()+".csv", toCSV(out));
+  };
+  document.getElementById("expSum").onclick = ()=>{
+    const out = list.map(x=>({learner_code:x.code, section:x.section, condition:x.cond, session:x.session, date:x.date,
+      items_answered:x.items, items_expected:x.expected, first_try_correct:x.ok, errors:x.errors, scaffolds_shown:x.scaf,
+      scaffold_check_ok:x.fidelity?1:0, complete:x.complete?1:0, repeat_run:x.repeat?1:0}));
+    if(!out.length){ alert("No saved data to export."); return; }
+    download("session_summary_"+stamp()+".csv", csvFrom(["learner_code","section","condition","session","date","items_answered","items_expected","first_try_correct","errors","scaffolds_shown","scaffold_check_ok","complete","repeat_run"], out));
+  };
+  document.getElementById("delAll").onclick = ()=>{
+    const n = collectRuns().length + allProgress(true).length;
+    if(!n){ alert("Nothing to delete."); return; }
+    const t = prompt("This permanently deletes ALL saved sessions and learner progress on this device. Type DELETE to confirm.");
+    if(t!=="DELETE") return;
+    const keys = [];
+    for(let i=0;i<localStorage.length;i++){ const k = localStorage.key(i); if(k && (k.indexOf(LS_KEY+":")===0 || k.indexOf(PROG_PREFIX)===0)) keys.push(k); }
+    keys.forEach(k=>localStorage.removeItem(k));
+    renderAdmin("data","Deleted all saved sessions and progress ("+keys.length+" entries).");
+  };
+}
+
+function adminSettings(){
+  const body = document.getElementById("adminBody");
+  body.innerHTML = `
+  <div class="card"><h3>Settings (this device only)</h3>
+    <div class="warn">Use the same values on every device and do not change them during the study. The active settings are written to every row of the CSV (column "settings"), so you can check this later.</div>
+    ${SETTING_DEFS.map(d=> d.type==="bool"
+      ? `<label class="row"><input type="checkbox" data-set="${d.key}" ${CONFIG[d.key]?"checked":""}> ${esc(d.label)}</label>`
+      : `<label class="row">${esc(d.label)}<br><input type="number" data-set="${d.key}" min="${d.min}" max="${d.max}" value="${CONFIG[d.key]}" style="width:130px"></label>`).join("")}
+    <button class="btn" id="saveSet">Save settings</button>
+    <p class="muted">Current: ${esc(settingsTag())} &nbsp;•&nbsp; version ${esc(CONFIG.VERSION)}</p>
+  </div>
+  <div class="card"><h3>Change PIN</h3>
+    <input type="password" id="newpin" autocomplete="off" placeholder="New PIN (4+ characters)">
+    <button class="btn" id="savePin" style="margin-left:8px">Save PIN</button>
+  </div>`;
+  document.getElementById("saveSet").onclick = ()=>{
+    const a = adminLoad(); a.settings = a.settings || {};
+    body.querySelectorAll("[data-set]").forEach(el=>{
+      const d = SETTING_DEFS.find(x=>x.key===el.getAttribute("data-set"));
+      if(d.type==="bool") a.settings[d.key] = el.checked;
+      else { let v = parseInt(el.value,10); if(isNaN(v)) v = CONFIG[d.key]; a.settings[d.key] = Math.max(d.min, Math.min(d.max, v)); }
+    });
+    if(adminSave(a)){ applyAdminStore(); renderAdmin("settings","Settings saved on this device."); }
+  };
+  document.getElementById("savePin").onclick = ()=>{
+    const v = document.getElementById("newpin").value.trim();
+    if(v.length<4){ renderAdmin("settings","The PIN must be at least 4 characters."); return; }
+    const a = adminLoad(); a.pin = v;
+    if(adminSave(a)) renderAdmin("settings","PIN changed on this device.");
+  };
+}
+
+
+/* offline install: only works when the page is opened from a web address (https or localhost), not from a local file */
+if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
+  window.addEventListener("load",()=>{ navigator.serviceWorker.register("sw.js").catch(()=>{}); });
+}
+applyAdminStore();
+renderLogin();
+</script>
+</body>
+</html>
