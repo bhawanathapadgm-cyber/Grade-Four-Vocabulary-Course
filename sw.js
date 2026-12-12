@@ -2,7 +2,7 @@
    IMPORTANT: change CACHE to a new name (match CONFIG.VERSION in index.html) every time you
    upload a new index.html, otherwise devices keep showing the old version.
    Freeze it once the study starts so every learner gets the same version. */
-const CACHE = "slr-prototype-0.7";
+const CACHE = "slr-prototype-0.8";
 const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", e => {
